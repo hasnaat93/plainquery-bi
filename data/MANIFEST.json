@@ -1,0 +1,36 @@
+{
+  "seed": 20261201,
+  "build": "hosted",
+  "duckdb_version": "2.0.1",
+  "data_version": 1,
+  "tables": {
+    "carriers": {
+      "rows": 7,
+      "sha256": "27ca068929700b27bea39bf1f618617c4006a4a4131c1a66d78284a54747055f"
+    },
+    "sites": {
+      "rows": 120,
+      "sha256": "04529cba1c881e703d25fb110dfd8a68bdc8e2502c21fbda8492c498dbec1c79"
+    },
+    "lockers": {
+      "rows": 170,
+      "sha256": "d5360853398d79e4694adbd5ffb183a789bd9d898e0e3fd97d3527c57cc597ae"
+    },
+    "compartments": {
+      "rows": 6120,
+      "sha256": "1722734e73c9cc40aca139cc73987208b09ced94357c85e12b7a291ec2a44262"
+    },
+    "parcels": {
+      "rows": 379043,
+      "sha256": "7aa8c6219e20b454f3ea3e3748ca8dc3234bba8437cc68136ca7c2fc2603fc74"
+    },
+    "faults": {
+      "rows": 4159,
+      "sha256": "bffadd55081a727f11077c4b55c5133de84789036d01de1df02213b9f9e6392c"
+    },
+    "calendar": {
+      "rows": 730,
+      "sha256": "0d4cf00c067846852f3b6a7be6c1cf2a21fb56e9c2191a10c35fc0c790852882"
+    }
+  }
+}
