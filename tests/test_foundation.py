@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib
 import pkgutil
+from pathlib import Path
 
 import duckdb
 import pytest
@@ -108,3 +109,23 @@ def test_config_sanity() -> None:
 def test_cli_parser_builds() -> None:
     p = build_parser()
     assert p.parse_args(["lint"]).command == "lint"
+
+
+def test_tool_specs_per_arm() -> None:
+    from plainquery.tools.registry import BASELINE_TOOLS, GOVERNED_TOOLS, tool_specs
+
+    assert [t.name for t in tool_specs("governed")] == GOVERNED_TOOLS
+    assert [t.name for t in tool_specs("baseline")] == BASELINE_TOOLS
+    run_metric = next(t for t in tool_specs("governed") if t.name == "run_metric")
+    assert "from" in run_metric.input_schema["$defs"]["TimeRange"]["properties"]
+
+
+def test_spend_ledger_roundtrip(tmp_path: Path) -> None:
+
+    from plainquery.spend import measured_cost_per_step, record_spend, remaining_usd
+
+    p = tmp_path / "spend.json"
+    assert measured_cost_per_step(p) is None
+    record_spend("smoke", 4, 0.08, path=p)
+    assert measured_cost_per_step(p) == 0.02
+    assert remaining_usd(p) == 4.92

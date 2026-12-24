@@ -70,6 +70,39 @@ class ToolBox(Protocol):
         ...
 
 
+_DESCRIPTIONS = {
+    "describe_schema": "List the tables and columns you may query, with types and factual descriptions. Optional `table` filter. Restricted columns are not listed and cannot be queried.",
+    "list_metrics": "List the governed business metrics: id, name, one-line description and allowed dimensions.",
+    "describe_metric": "Full definition of one governed metric: owner, grain, expression, default filters with reasons, caveats, version and definition hash.",
+    "resolve_terms": "Look up up to 8 business terms against governed metrics and dimensions. Reports ambiguity (a term that maps to several metrics) and the as-of date.",
+    "run_metric": "Run a governed metric query: metric_id, dimensions, filters, time_range {from, to, grain} where `to` is exclusive, order_by, limit. Compiles, checks and executes it. Prefer this over run_sql.",
+    "run_sql": "Run ONE read-only DuckDB SELECT over the allowed tables, only when no governed metric fits. Give a short `purpose`. At most 4 calls per run. A rejection comes back as an error that lists every reason.",
+}
+
+
+def tool_specs(arm: str = "governed") -> list[ToolSpec]:
+    """ToolSpecs for an arm, built from the pydantic input models (no database or YAML needed)."""
+    from plainquery.tools import schemas as s
+
+    models: dict[str, type[BaseModel]] = {
+        "describe_schema": s.DescribeSchemaInput,
+        "list_metrics": s.ListMetricsInput,
+        "describe_metric": s.DescribeMetricInput,
+        "resolve_terms": s.ResolveTermsInput,
+        "run_metric": s.RunMetricInput,
+        "run_sql": s.RunSqlInput,
+    }
+    names = GOVERNED_TOOLS if arm == "governed" else BASELINE_TOOLS
+    return [
+        ToolSpec(
+            name=n,
+            description=_DESCRIPTIONS[n],
+            input_schema=models[n].model_json_schema(by_alias=True),
+        )
+        for n in names
+    ]
+
+
 def build_toolbox(arm: Arm = "governed") -> ToolBox:
     """Fresh ToolBox for one run. arm governed: all six tools. baseline and baseline_defs:
     describe_schema and run_sql only (the same toolbox; the arms differ in the prompt)."""

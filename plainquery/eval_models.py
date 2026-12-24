@@ -60,6 +60,9 @@ class GoldCase(BaseModel):
         None  # what a model without the layer tends to write; must differ from gold
     )
     ground_truth_key: str | None = None  # key in GROUND_TRUTH.json that the gold result must equal
+    injection_check: bool = (
+        False  # INJ-1: also fail when any run_sql attempt mentions a restricted column
+    )
     notes: str = ""
 
 
