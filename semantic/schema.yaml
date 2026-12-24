@@ -1,0 +1,90 @@
+# Table and column documentation plus guard policy for the Larkbox dataset (synthetic).
+# Single source for: the DDL (plainquery/data/schema.py), the guard allow-lists
+# (plainquery/guard/policy.py) and the describe_schema tool.
+#
+# Descriptions are neutral and factual. They do NOT say how a metric should treat a
+# column (for example whether test sites count). That is what metrics.yaml adds.
+#
+# policy: allow | deny.   pii: none | pseudonymous.
+# in_hosted: false means the column exists only in the full test build
+# (`plainquery data build --full`), never in data/larkbox.duckdb.
+version: 1
+tables:
+  sites:
+    description: One row per locker site (a place where one or more lockers stand).
+    primary_key: site_id
+    columns:
+      site_id: { type: INTEGER, description: "Site identifier.", policy: allow, pii: none }
+      site_name: { type: VARCHAR, description: "Display name of the site.", policy: allow, pii: none }
+      site_type: { type: VARCHAR, description: "Kind of host location: transit, supermarket, campus or residential.", policy: allow, pii: none }
+      region: { type: VARCHAR, description: "Region of Northmere: North, Central, Coast or Hills.", policy: allow, pii: none }
+      district: { type: VARCHAR, description: "District name within the region.", policy: allow, pii: none }
+      opened_on: { type: DATE, description: "Local date the site opened.", policy: allow, pii: none }
+      closed_on: { type: DATE, description: "Local date the site closed, or null if still open.", policy: allow, pii: none }
+      hold_hours: { type: INTEGER, description: "Hours a parcel may stay in a compartment before it is returned to the carrier.", policy: allow, pii: none }
+      is_test: { type: BOOLEAN, description: "Boolean flag on sites.", policy: allow, pii: none }
+  lockers:
+    description: One row per physical locker unit installed at a site.
+    primary_key: locker_id
+    columns:
+      locker_id: { type: INTEGER, description: "Locker identifier.", policy: allow, pii: none }
+      site_id: { type: INTEGER, description: "Site where the locker stands.", policy: allow, pii: none }
+      model: { type: VARCHAR, description: "Hardware model name.", policy: allow, pii: none }
+      installed_on: { type: DATE, description: "Local date the locker was installed.", policy: allow, pii: none }
+      decommissioned_on: { type: DATE, description: "Local date the locker was removed, or null if still installed.", policy: allow, pii: none }
+  compartments:
+    description: One row per compartment (door) inside a locker.
+    primary_key: compartment_id
+    columns:
+      compartment_id: { type: INTEGER, description: "Compartment identifier.", policy: allow, pii: none }
+      locker_id: { type: INTEGER, description: "Locker the compartment belongs to.", policy: allow, pii: none }
+      size: { type: VARCHAR, description: "Physical compartment size: S, M or L.", policy: allow, pii: none }
+  carriers:
+    description: One row per carrier company that deposits parcels.
+    primary_key: carrier_id
+    columns:
+      carrier_id: { type: INTEGER, description: "Carrier identifier.", policy: allow, pii: none }
+      carrier_name: { type: VARCHAR, description: "Carrier display name.", policy: allow, pii: none }
+      tier: { type: VARCHAR, description: "Contract tier: standard or priority.", policy: allow, pii: none }
+  parcels:
+    description: One row per deposit event of a parcel into a compartment.
+    primary_key: parcel_id
+    columns:
+      parcel_id: { type: INTEGER, description: "Parcel deposit identifier.", policy: allow, pii: none }
+      carrier_id: { type: INTEGER, description: "Carrier that deposited the parcel.", policy: allow, pii: none }
+      compartment_id: { type: INTEGER, description: "Compartment the parcel was placed in.", policy: allow, pii: none }
+      site_id: { type: INTEGER, description: "Site of the compartment.", policy: allow, pii: none }
+      parcel_size: { type: VARCHAR, description: "Size declared by the carrier: S, M or L.", policy: allow, pii: none }
+      deposited_at: { type: TIMESTAMP, description: "Deposit time. Naive timestamp, stored as UTC.", policy: allow, pii: none }
+      expiry_at: { type: TIMESTAMP, description: "End of the hold window. Naive timestamp, stored as UTC.", policy: allow, pii: none }
+      collected_at: { type: TIMESTAMP, description: "Time the recipient opened the compartment, or null. Naive timestamp, UTC.", policy: allow, pii: none }
+      returned_at: { type: TIMESTAMP, description: "Time the carrier took the parcel back, or null. Naive timestamp, UTC.", policy: allow, pii: none }
+      status: { type: VARCHAR, description: "Recorded status: collected, returned or in_locker.", policy: allow, pii: none }
+      pickup_attempts: { type: INTEGER, description: "Number of pickup code entries recorded.", policy: allow, pii: none }
+      redelivery_of: { type: INTEGER, description: "parcel_id of the original parcel, or null.", policy: allow, pii: none }
+      recipient_hash:
+        type: VARCHAR
+        description: "Pseudonymous recipient identifier. Restricted: never exposed."
+        policy: deny
+        pii: pseudonymous
+        in_hosted: false
+  faults:
+    description: One row per fault reported on a locker.
+    primary_key: fault_id
+    columns:
+      fault_id: { type: INTEGER, description: "Fault identifier.", policy: allow, pii: none }
+      locker_id: { type: INTEGER, description: "Locker the fault was reported on.", policy: allow, pii: none }
+      opened_at: { type: TIMESTAMP, description: "Time the fault was opened. Naive timestamp, UTC.", policy: allow, pii: none }
+      resolved_at: { type: TIMESTAMP, description: "Time the fault was resolved, or null. Naive timestamp, UTC.", policy: allow, pii: none }
+      fault_type: { type: VARCHAR, description: "door, screen, network or power.", policy: allow, pii: none }
+      note: { type: VARCHAR, description: "Free-text note written by a technician. Untrusted text.", policy: allow, pii: none }
+  calendar:
+    description: One row per calendar date (UTC dates covering the data window).
+    primary_key: date
+    columns:
+      date: { type: DATE, description: "Calendar date.", policy: allow, pii: none }
+      week_start: { type: DATE, description: "Monday of the week containing the date.", policy: allow, pii: none }
+      month_start: { type: DATE, description: "First day of the month.", policy: allow, pii: none }
+      quarter_start: { type: DATE, description: "First day of the quarter.", policy: allow, pii: none }
+      is_weekend: { type: BOOLEAN, description: "True on Saturday and Sunday.", policy: allow, pii: none }
+      is_holiday: { type: BOOLEAN, description: "True on a public holiday in Northmere.", policy: allow, pii: none }

@@ -1,0 +1,31 @@
+# secrets and local config
+.env
+.env.*
+!.env.example
+.vercel
+.claude/settings.local.json
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+dist/
+build/
+
+# duckdb side files (the committed data/larkbox.duckdb is NOT ignored)
+*.duckdb.wal
+*.duckdb.tmp
+data/*.full.duckdb
+data/tmp/
+
+# node (browser smoke uses an external playwright-core)
+node_modules/
+
+# scratch
+*.log
+tmp/
+.tmp/

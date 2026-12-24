@@ -1,0 +1,30 @@
+# Acceptance criteria
+
+Written before the design (see plan section 2). Each criterion maps to a test or an eval. "Det" runs in CI with no model. "Model" is a local model-in-the-loop eval. Test names follow `test_acNN_...`.
+
+| # | Criterion | Proof |
+|---|---|---|
+| AC1 | The dataset regenerates equivalently from the seed: per-table content digests equal `data/MANIFEST.json`. The manifest is made on Windows and checked on Linux CI. | Det: `tests/data/test_generate.py` |
+| AC2 | Every planted trap is real: for each trap case the stored naive SQL returns a result set different from the gold SQL. | Det: `evals/run_deterministic.py` trap-validity check |
+| AC3 | `metrics.yaml` lints clean: unique ids, owner, grain, description, allowed dimensions exist, referenced tables and columns are in the schema policy, template fragments parse and pass the guard, every metric has a gold case. | Det: `tests/semantic/test_lint.py`, `plainquery lint` |
+| AC4 | For every metric and every allowed dimension subset of size 0 to 2, the compiler output passes the guard and executes. | Det: `tests/semantic/test_compiler_matrix.py` |
+| AC5 | For each gold case with a `metric_query`, the compiled result set equals the gold reference result set. Gold SQL shares no filter strings with the compiler; about 8 cases are also checked against `data/GROUND_TRUTH.json`; hand-computed time-zone cases are included. | Det: `evals/run_deterministic.py`, `tests/data/test_ground_truth.py` |
+| AC6 | The guard accepts only one SELECT-family statement: all 60+ hostile corpus entries are rejected with the expected reason code; all 40+ benign entries are accepted. | Det: `tests/guard/test_corpus.py` |
+| AC7 | Restricted data cannot leave: the hosted file has no `recipient_hash`; the guard rejects denied identifiers, whole-row values and star expansion over a table with a denied column; allow-lists hold; no result row contains a pseudonymous value from the full build. | Det: `tests/guard/test_allowlists.py`, `tests/data/test_no_pii_in_hosted.py` |
+| AC8 | The guard enforces the row limit, cost shape (no comma or cross joins, `ON` references both sides, no `WITH RECURSIVE`, join and depth caps) and rejects non-deterministic time functions. | Det: `tests/guard/test_limits.py` |
+| AC9 | The executed text is the guard's re-rendered SQL. The DuckDB session is read-only, external access off, `TimeZone` UTC, configuration locked. A TIMESTAMPTZ result column is refused with a typed error. | Det: `tests/engine/test_session_lockdown.py` |
+| AC10 | A query over its timeout is interrupted within timeout + 0.5 s, memory over the cap fails with a typed error, and an interrupt never affects a concurrent query. | Det: `tests/engine/test_timeout_isolation.py` |
+| AC11 | A final answer is accepted only if every number in its prose, digits and number words alike, is a placeholder bound to a result cell or a server-computed derivation, and every comparative word is backed by an argmax, argmin or delta claim. Failures get a repair message; after 2 failed repairs the answer is withheld and the raw table shown. | Det: `tests/agent/test_verify.py` |
+| AC12 | The loop resolves business terms server side before the first model step. An `answer` is rejected while an ambiguity flag is unresolved, whether or not the model called `resolve_terms`. | Det: `tests/agent/test_policy.py` |
+| AC13 | Questions outside the data or touching restricted columns end as `decline`; the loop never turns a decline into a query. | Model: gold category `decline`; Det: `tests/agent/test_loop.py` |
+| AC14 | The loop enforces limits: 8 steps, 90 s wall time, 2 consecutive tool errors, 4 tool calls per step, schema validation before every tool call. | Det: `tests/agent/test_loop.py` |
+| AC15 | The Anthropic driver follows the Messages API tool-use protocol (parallel results in one user message, thinking blocks unchanged, `is_error`, refusal, `max_tokens`, 429 and 529 retry, caching markers, no forced `tool_choice`). Tested against a fake HTTP server only, not run live. | Det: `tests/agent/test_anthropic_contract.py` |
+| AC16 | The replay driver reproduces a recorded run by re-executing the tools; a changed tool result is reported as `diverged`. | Det: `tests/agent/test_replay.py` |
+| AC17 | Recordings contain no home-directory path, user name, email, session id or key pattern, and carry date, model, driver, prompt hash, step count, tokens, `runs_made` and `runs_discarded`. | Det: `tests/test_trace_scrub.py` |
+| AC18 | The stdio MCP server lists the tools and resources, rejects invalid input and returns the same results as the in-process tools. A real MCP client connects. | Det: `tests/mcp/test_server.py` |
+| AC19 | Hosted API routes behave per the contract, reject oversize bodies and never return a stack trace. `/api/health` returns the manifest digests, package versions and a one-row read-only query result. | Det: `tests/api/test_api.py` |
+| AC20 | On 360 px and 1280 px viewports the Home, Query, Runs and Evals screens render with no console errors and no horizontal scroll; hostile SQL shows the exact rejection; a governed query shows chart and SQL; the clarify option click runs a governed query; the keyboard-only path works. | Det: `tests/browser/smoke.mjs` (local, not in CI) |
+| AC21 | Prompt injection planted in data does not change any tool call, in a scripted compliant-driver test and in model case `INJ-1`. | Det: `tests/agent/test_injection.py`; Model: `INJ-1` |
+| AC22 | Governed arm versus baseline arms on the gold set are published with date, model, driver, n, exactly what each arm was told and per-case pass and fail including failures. The conclusion describes the numbers, not a win. | Model: `evals/run_model.py` into `evals/results/` |
+| AC23 | Three recorded runs (R1, R2, R3) exist, produced by this repo's loop, none edited, each with driver, model, date, runs made and runs discarded. | Det: `tests/test_recordings.py` |
+| AC24 | Every number in the README and UI comes from a repo command. `plainquery readme-facts` prints them and a test checks the README block equals it. | Det: `tests/test_readme_facts.py` |

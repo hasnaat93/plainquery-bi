@@ -1,0 +1,78 @@
+[project]
+name = "plainquery"
+version = "0.1.0"
+description = "Governed natural-language analytics over a synthetic parcel-locker dataset. Portfolio project."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = { text = "MIT" }
+authors = [{ name = "Hasnat Ahmed" }]
+# Runtime only: this is what the hosted function installs. Nothing else goes here.
+dependencies = [
+    "duckdb==2.0.1",
+    "sqlglot>=30.41,<31",
+    "fastapi>=0.168",
+    "pydantic>=2.14",
+    "pyyaml>=6",
+    "tzdata",
+]
+
+[project.scripts]
+plainquery = "plainquery.cli:main"
+
+[dependency-groups]
+# Drivers and MCP. Imported lazily, never on the hosted request path.
+agent = [
+    "anthropic>=2.25",
+    "mcp>=2.4,<3",
+]
+dev = [
+    { include-group = "agent" },
+    "pytest>=8",
+    "httpx>=0.28",
+    "uvicorn>=0.34",
+    "ruff>=0.9",
+    "mypy>=1.14",
+    "types-PyYAML",
+]
+
+[tool.uv]
+default-groups = ["dev", "agent"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["plainquery"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["tests/browser"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["E501", "RUF012"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["plainquery", "app", "evals", "tests"]
+exclude = ["tests/browser/"]
+explicit_package_bases = true
+mypy_path = "."
+
+[[tool.mypy.overrides]]
+module = ["duckdb.*", "sqlglot.*"]
+ignore_missing_imports = true
+follow_untyped_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+markers = [
+    "heavy: builds the full dataset or runs a long query (run through heavy.py on the build machine)",
+    "model: needs a real model; never runs in CI",
+]
