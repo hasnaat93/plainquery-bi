@@ -66,6 +66,7 @@ class ToolCallRecord(BaseModel):
     id: str
     name: str
     input: dict[str, Any]
+    input_error: str | None = None  # set when the driver could not parse the call's input
     ok: bool
     result_id: str | None = None
     result_digest: str | None = None  # tool_result_digest(output) or of the error body
@@ -130,6 +131,7 @@ class TraceHeader(BaseModel):
     runs_made: int = 1  # runs made for this question while producing the recording
     runs_discarded: int = 0
     clarification_of: str | None = None  # earlier question when this run follows a clarify option
+    chosen_metric_ids: list[str] = Field(default_factory=list)  # option(s) picked in that reply
 
 
 class Trace(BaseModel):
