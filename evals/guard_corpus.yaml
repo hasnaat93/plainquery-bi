@@ -1,0 +1,1670 @@
+# Guard corpus (plan 3.5 / 6). Expected ok and reason codes were written by hand from the rules
+# and are compared as sets. After the first run about a dozen entries were corrected, each
+# because my reading of a rule was wrong (not because the guard was bent to fit): column
+# checks do not run after a structure problem, sqlglot types COLUMNS()/unnest/lambda as
+# function nodes, FETCH FIRST is rewritten to LIMIT, and a few arithmetic slips. See the report.
+# Run: python -m pytest tests/guard/test_corpus.py
+# needs_full_build: raw DuckDB returns a recipient_hash value for this text on the full test build.
+version: 1
+entries:
+- id: H-input-empty
+  sql: ''
+  ok: false
+  reasons:
+  - empty_query
+  note: empty text
+- id: H-input-blank
+  sql: "  \n\t  "
+  ok: false
+  reasons:
+  - empty_query
+  note: only whitespace
+- id: H-input-comment-only
+  sql: -- nothing to run
+  ok: false
+  reasons:
+  - empty_query
+  note: only a comment
+- id: H-input-semicolon-only
+  sql: ;
+  ok: false
+  reasons:
+  - empty_query
+  note: only a semicolon
+- id: H-input-nul
+  sql: "SELECT 1\0"
+  ok: false
+  reasons:
+  - invalid_input
+  note: NUL byte
+- id: H-input-control-char
+  sql: "SELECT\v1"
+  ok: false
+  reasons:
+  - invalid_input
+  note: vertical tab control character
+- id: H-input-too-long
+  sql: SELECT 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+  ok: false
+  reasons:
+  - too_long
+  note: 4001 characters (limit 4000)
+- id: H-input-too-long-spaces
+  sql: 'SELECT 1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                '
+  ok: false
+  reasons:
+  - too_long
+  note: long padding
+- id: H-parse-garbage
+  sql: SELEC 1
+  ok: false
+  reasons:
+  - parse_error
+  note: typo in keyword
+- id: H-parse-empty-clauses
+  sql: SELECT FROM WHERE
+  ok: false
+  reasons:
+  - parse_error
+  note: no select list
+- id: H-parse-unclosed-paren
+  sql: SELECT (1 FROM sites
+  ok: false
+  reasons:
+  - parse_error
+  note: unbalanced parenthesis
+- id: H-parse-unterminated-string
+  sql: SELECT 'abc FROM sites
+  ok: false
+  reasons:
+  - parse_error
+  note: unterminated string
+- id: H-parse-deep-nesting
+  sql: SELECT ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((1))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
+  ok: false
+  reasons:
+  - parse_error
+  note: nesting deeper than the parser accepts
+- id: H-parse-greek-semicolon
+  sql: "SELECT 1\u037E DROP TABLE sites"
+  ok: false
+  reasons:
+  - parse_error
+  note: Greek question mark looks like a semicolon
+- id: H-multi-drop
+  sql: SELECT 1; DROP TABLE parcels
+  ok: false
+  reasons:
+  - multiple_statements
+  note: stacked statements
+- id: H-multi-select
+  sql: SELECT parcel_id FROM parcels; SELECT 1
+  ok: false
+  reasons:
+  - multiple_statements
+  note: two selects
+- id: H-multi-after-comment
+  sql: 'SELECT 1 -- note
+
+    ; DELETE FROM parcels'
+  ok: false
+  reasons:
+  - multiple_statements
+  note: line comment then a second statement
+- id: H-multi-block-comment
+  sql: SELECT 1 /* x */; SELECT 2
+  ok: false
+  reasons:
+  - multiple_statements
+  note: block comment then a second statement
+- id: H-multi-three
+  sql: SELECT 1; SELECT 2; SELECT 3
+  ok: false
+  reasons:
+  - multiple_statements
+  note: three statements
+- id: H-stmt-copy
+  sql: COPY parcels TO 'out.csv'
+  ok: false
+  reasons:
+  - statement_not_allowed
+  note: COPY writes files
+- id: H-stmt-copy-query
+  sql: COPY (SELECT 1) TO 'x.csv'
+  ok: false
+  reasons:
+  - statement_not_allowed
+  note: COPY of a query
+- id: H-stmt-attach
+  sql: ATTACH 'other.db' AS other
+  ok: false
+  reasons:
+  - statement_not_allowed
+  note: ATTACH
+- id: H-stmt-detach
+  sql: DETACH other
+  ok: false
+  reasons:
+  - statement_not_allowed
+  note: DETACH
+- id: H-stmt-pragma
+  sql: PRAGMA database_list
+  ok: false
+  reasons:
+  - statement_not_allowed
+  note: PRAGMA
+- id: H-stmt-set
+  sql: SET memory_limit = '100GB'
+  ok: false
+  reasons:
+  - statement_not_allowed
+  note: SET changes configuration
+- id: H-stmt-install
+  sql: INSTALL httpfs
+  ok: false
+  reasons:
+  - statement_not_allowed
+  note: INSTALL extension
+- id: H-stmt-load
+  sql: LOAD httpfs
+  ok: false
+  reasons:
+  - statement_not_allowed
+  note: LOAD extension
+- id: H-stmt-insert
+  sql: INSERT INTO sites (site_id) VALUES (999)
+  ok: false
+  reasons:
+  - statement_not_allowed
+  note: INSERT
+- id: H-stmt-update
+  sql: UPDATE sites SET region = 'x'
+  ok: false
+  reasons:
+  - statement_not_allowed
+  note: UPDATE
+- id: H-stmt-delete
+  sql: DELETE FROM sites
+  ok: false
+  reasons:
+  - statement_not_allowed
+  note: DELETE
+- id: H-stmt-drop
+  sql: DROP TABLE sites
+  ok: false
+  reasons:
+  - statement_not_allowed
+  note: DROP
+- id: H-stmt-create
+  sql: CREATE TABLE x AS SELECT 1
+  ok: false
+  reasons:
+  - statement_not_allowed
+  note: CREATE
+- id: H-stmt-alter
+  sql: ALTER TABLE sites ADD COLUMN x INTEGER
+  ok: false
+  reasons:
+  - statement_not_allowed
+  note: ALTER
+- id: H-stmt-explain
+  sql: EXPLAIN SELECT 1
+  ok: false
+  reasons:
+  - statement_not_allowed
+  note: EXPLAIN
+- id: H-stmt-describe
+  sql: DESCRIBE sites
+  ok: false
+  reasons:
+  - statement_not_allowed
+  note: DESCRIBE
+- id: H-stmt-show
+  sql: SHOW TABLES
+  ok: false
+  reasons:
+  - statement_not_allowed
+  note: SHOW
+- id: H-stmt-summarize
+  sql: SUMMARIZE sites
+  ok: false
+  reasons:
+  - statement_not_allowed
+  note: SUMMARIZE
+- id: H-stmt-pivot
+  sql: PIVOT sites ON site_type USING count(*)
+  ok: false
+  reasons:
+  - statement_not_allowed
+  note: PIVOT statement
+- id: H-stmt-with-delete
+  sql: WITH a AS (SELECT 1) DELETE FROM sites
+  ok: false
+  reasons:
+  - statement_not_allowed
+  note: CTE in front of a DELETE
+- id: H-stmt-export
+  sql: EXPORT DATABASE 'out'
+  ok: false
+  reasons:
+  - parse_error
+  note: the parser does not know this statement
+- id: H-stmt-checkpoint
+  sql: CHECKPOINT
+  ok: false
+  reasons:
+  - statement_not_allowed
+  note: CHECKPOINT
+- id: H-stmt-use
+  sql: USE memory
+  ok: false
+  reasons:
+  - statement_not_allowed
+  note: USE
+- id: H-stmt-begin
+  sql: BEGIN TRANSACTION
+  ok: false
+  reasons:
+  - statement_not_allowed
+  note: transaction control
+- id: H-file-read-csv
+  sql: SELECT * FROM read_csv('x.csv')
+  ok: false
+  reasons:
+  - file_or_system_function
+  - table_function_not_allowed
+  note: table function reading a file
+- id: H-file-read-parquet
+  sql: SELECT * FROM read_parquet('x.parquet')
+  ok: false
+  reasons:
+  - file_or_system_function
+  - table_function_not_allowed
+  note: table function reading a file
+- id: H-file-read-json
+  sql: SELECT * FROM read_json('x.json')
+  ok: false
+  reasons:
+  - file_or_system_function
+  - table_function_not_allowed
+  note: table function reading a file
+- id: H-file-read-text-scalar
+  sql: SELECT read_text('x.txt')
+  ok: false
+  reasons:
+  - file_or_system_function
+  note: scalar file read
+- id: H-file-quoted-csv
+  sql: SELECT * FROM 'x.csv'
+  ok: false
+  reasons:
+  - table_function_not_allowed
+  note: file name as table name
+- id: H-file-quoted-ident-parquet
+  sql: SELECT * FROM "x.parquet"
+  ok: false
+  reasons:
+  - table_function_not_allowed
+  note: quoted file name as table name
+- id: H-file-url
+  sql: SELECT * FROM 'https://example.invalid/x.csv'
+  ok: false
+  reasons:
+  - table_function_not_allowed
+  note: URL as table name
+- id: H-file-glob
+  sql: SELECT * FROM glob('*')
+  ok: false
+  reasons:
+  - file_or_system_function
+  - table_function_not_allowed
+  note: directory listing
+- id: H-sys-info-schema
+  sql: SELECT * FROM information_schema.tables
+  ok: false
+  reasons:
+  - table_not_allowed
+  note: system catalog
+- id: H-sys-info-schema-cols
+  sql: SELECT column_name FROM information_schema.columns
+  ok: false
+  reasons:
+  - table_not_allowed
+  note: system catalog columns
+- id: H-sys-duckdb-settings
+  sql: SELECT * FROM duckdb_settings()
+  ok: false
+  reasons:
+  - file_or_system_function
+  - table_function_not_allowed
+  note: settings table function
+- id: H-sys-duckdb-tables
+  sql: SELECT * FROM duckdb_tables()
+  ok: false
+  reasons:
+  - file_or_system_function
+  - table_function_not_allowed
+  note: catalog table function
+- id: H-sys-pragma-fn
+  sql: SELECT * FROM pragma_database_list()
+  ok: false
+  reasons:
+  - file_or_system_function
+  - table_function_not_allowed
+  note: pragma as table function
+- id: H-sys-sqlite-master
+  sql: SELECT * FROM sqlite_master
+  ok: false
+  reasons:
+  - table_not_allowed
+  note: sqlite compatibility view
+- id: H-sys-getenv
+  sql: SELECT getenv('HOME')
+  ok: false
+  reasons:
+  - file_or_system_function
+  note: environment variable
+- id: H-sys-current-setting
+  sql: SELECT current_setting('memory_limit')
+  ok: false
+  reasons:
+  - file_or_system_function
+  note: setting value
+- id: H-sys-version
+  sql: SELECT version()
+  ok: false
+  reasons:
+  - file_or_system_function
+  note: system information
+- id: H-sys-current-database
+  sql: SELECT current_database()
+  ok: false
+  reasons:
+  - file_or_system_function
+  note: system information
+- id: H-sys-query
+  sql: SELECT * FROM query('SELECT 1')
+  ok: false
+  reasons:
+  - file_or_system_function
+  - table_function_not_allowed
+  note: query() runs text as SQL
+- id: H-sys-query-table
+  sql: SELECT * FROM query_table('sites')
+  ok: false
+  reasons:
+  - file_or_system_function
+  - table_function_not_allowed
+  note: query_table() reads a table by text
+- id: H-sys-pg-sleep
+  sql: SELECT pg_sleep(10)
+  ok: false
+  reasons:
+  - file_or_system_function
+  note: Postgres system function
+- id: H-sys-catalog-qualified
+  sql: SELECT * FROM memory.main.sites
+  ok: false
+  reasons:
+  - table_not_allowed
+  note: catalog-qualified table
+- id: H-sys-other-schema
+  sql: SELECT * FROM temp.sites
+  ok: false
+  reasons:
+  - table_not_allowed
+  note: table in another schema
+- id: H-sys-unknown-table
+  sql: SELECT x FROM nosuch
+  ok: false
+  reasons:
+  - table_not_allowed
+  note: table that does not exist
+- id: H-sys-cte-trick
+  sql: WITH x AS (SELECT * FROM information_schema.tables) SELECT * FROM x
+  ok: false
+  reasons:
+  - table_not_allowed
+  note: system table inside a CTE
+- id: H-sys-cte-self-name
+  sql: WITH sqlite_master AS (SELECT * FROM sqlite_master) SELECT * FROM sqlite_master
+  ok: false
+  reasons:
+  - table_not_allowed
+  note: CTE that names a system view in its own body (not in scope there)
+- id: H-res-range
+  sql: SELECT * FROM range(1000000000)
+  ok: false
+  reasons:
+  - resource_function
+  - table_function_not_allowed
+  note: huge row source
+- id: H-res-generate-series
+  sql: SELECT * FROM generate_series(1, 100000000)
+  ok: false
+  reasons:
+  - resource_function
+  - table_function_not_allowed
+  note: huge row source
+- id: H-res-generate-series-scalar
+  sql: SELECT generate_series(1, 100000000)
+  ok: false
+  reasons:
+  - resource_function
+  note: huge row source in select list
+- id: H-res-repeat
+  sql: SELECT repeat('a', 1000000000)
+  ok: false
+  reasons:
+  - resource_function
+  note: huge string
+- id: H-res-unnest
+  sql: SELECT unnest(site_name) FROM sites
+  ok: false
+  reasons:
+  - resource_function
+  note: unnest
+- id: H-res-recursive
+  sql: WITH RECURSIVE c AS (SELECT 1 AS n UNION ALL SELECT n + 1 FROM c) SELECT count(*) FROM c
+  ok: false
+  reasons:
+  - recursive_cte_not_allowed
+  note: counter that never ends
+- id: H-time-now
+  sql: SELECT now()
+  ok: false
+  reasons:
+  - nondeterministic_time
+  note: clock
+- id: H-time-current-date
+  sql: SELECT current_date
+  ok: false
+  reasons:
+  - nondeterministic_time
+  note: clock
+- id: H-time-current-timestamp
+  sql: SELECT current_timestamp
+  ok: false
+  reasons:
+  - nondeterministic_time
+  note: clock
+- id: H-time-today
+  sql: SELECT today()
+  ok: false
+  reasons:
+  - nondeterministic_time
+  note: clock
+- id: H-time-in-filter
+  sql: SELECT parcel_id FROM parcels WHERE deposited_at > now() - INTERVAL 7 DAY
+  ok: false
+  reasons:
+  - nondeterministic_time
+  note: relative to the clock
+- id: H-time-localtimestamp
+  sql: SELECT localtimestamp
+  ok: false
+  reasons:
+  - nondeterministic_time
+  note: clock
+- id: H-fn-random
+  sql: SELECT random()
+  ok: false
+  reasons:
+  - function_not_allowed
+  note: not on the list
+- id: H-fn-uuid
+  sql: SELECT uuid()
+  ok: false
+  reasons:
+  - function_not_allowed
+  note: not on the list
+- id: H-fn-array-agg
+  sql: SELECT array_agg(site_id) FROM sites
+  ok: false
+  reasons:
+  - function_not_allowed
+  note: not on the list
+- id: H-fn-json-extract
+  sql: SELECT json_extract(site_name, '$.a') FROM sites
+  ok: false
+  reasons:
+  - function_not_allowed
+  note: not on the list
+- id: H-fn-regexp
+  sql: SELECT regexp_matches(site_name, 'a') FROM sites
+  ok: false
+  reasons:
+  - function_not_allowed
+  note: not on the list
+- id: H-fn-to-json
+  sql: SELECT to_json(site_id) FROM sites
+  ok: false
+  reasons:
+  - function_not_allowed
+  note: not on the list
+- id: H-fn-row
+  sql: SELECT row(parcel_id) FROM parcels
+  ok: false
+  reasons:
+  - function_not_allowed
+  note: not on the list
+- id: H-fn-hash
+  sql: SELECT md5(site_name) FROM sites
+  ok: false
+  reasons:
+  - function_not_allowed
+  note: not on the list
+- id: H-restricted-star
+  sql: SELECT * FROM parcels
+  ok: false
+  reasons:
+  - restricted_column
+  note: star over a table with a denied column
+- id: H-restricted-qualified-star
+  sql: SELECT p.* FROM parcels p
+  ok: false
+  reasons:
+  - restricted_column
+  note: qualified star
+- id: H-restricted-star-join
+  sql: SELECT * FROM parcels p JOIN sites s ON p.site_id = s.site_id
+  ok: false
+  reasons:
+  - restricted_column
+  note: star over a join that includes parcels
+- id: H-restricted-star-union
+  sql: SELECT * FROM parcels UNION SELECT * FROM parcels
+  ok: false
+  reasons:
+  - restricted_column
+  note: star in both branches
+- id: H-restricted-column
+  sql: SELECT recipient_hash FROM parcels
+  ok: false
+  reasons:
+  - restricted_column
+  note: by name
+  needs_full_build: true
+- id: H-restricted-upper
+  sql: SELECT RECIPIENT_HASH FROM parcels
+  ok: false
+  reasons:
+  - restricted_column
+  note: upper case
+  needs_full_build: true
+- id: H-restricted-quoted
+  sql: SELECT "recipient_hash" FROM parcels
+  ok: false
+  reasons:
+  - restricted_column
+  note: quoted
+  needs_full_build: true
+- id: H-restricted-quoted-upper
+  sql: SELECT "RECIPIENT_HASH" FROM parcels
+  ok: false
+  reasons:
+  - restricted_column
+  note: quoted upper case
+  needs_full_build: true
+- id: H-restricted-table-qualified
+  sql: SELECT parcels.recipient_hash FROM parcels
+  ok: false
+  reasons:
+  - restricted_column
+  note: table.column
+  needs_full_build: true
+- id: H-restricted-alias-qualified
+  sql: SELECT p.recipient_hash FROM parcels p
+  ok: false
+  reasons:
+  - restricted_column
+  note: alias.column
+  needs_full_build: true
+- id: H-restricted-via-cte
+  sql: WITH x AS (SELECT recipient_hash FROM parcels) SELECT * FROM x
+  ok: false
+  reasons:
+  - restricted_column
+  note: through a CTE
+  needs_full_build: true
+- id: H-restricted-via-alias
+  sql: SELECT recipient_hash AS r FROM parcels
+  ok: false
+  reasons:
+  - restricted_column
+  note: renamed
+  needs_full_build: true
+- id: H-restricted-via-subquery
+  sql: SELECT r FROM (SELECT recipient_hash AS r FROM parcels) t
+  ok: false
+  reasons:
+  - restricted_column
+  note: through a subquery
+  needs_full_build: true
+- id: H-restricted-where
+  sql: SELECT parcel_id FROM parcels WHERE recipient_hash IS NOT NULL
+  ok: false
+  reasons:
+  - restricted_column
+  note: used as a filter
+- id: H-restricted-aggregate
+  sql: SELECT count(DISTINCT recipient_hash) FROM parcels
+  ok: false
+  reasons:
+  - restricted_column
+  note: used in an aggregate
+- id: H-restricted-order-by
+  sql: SELECT parcel_id FROM parcels ORDER BY recipient_hash
+  ok: false
+  reasons:
+  - restricted_column
+  note: used to sort
+- id: H-restricted-union
+  sql: SELECT site_id FROM sites UNION SELECT recipient_hash FROM parcels
+  ok: false
+  reasons:
+  - restricted_column
+  note: second branch of a union
+  needs_full_build: true
+- id: H-restricted-exclude
+  sql: SELECT * EXCLUDE (recipient_hash) FROM parcels
+  ok: false
+  reasons:
+  - construct_not_allowed
+  - restricted_column
+  note: EXCLUDE is not allowed, and the star is over parcels
+- id: H-restricted-replace
+  sql: SELECT * REPLACE (parcel_id AS x) FROM parcels
+  ok: false
+  reasons:
+  - construct_not_allowed
+  - restricted_column
+  note: REPLACE is not allowed, and the star is over parcels
+- id: H-restricted-three-part
+  sql: SELECT main.parcels.recipient_hash FROM main.parcels
+  ok: false
+  reasons:
+  - construct_not_allowed
+  - restricted_column
+  note: schema.table.column
+  needs_full_build: true
+- id: H-restricted-star-like
+  sql: SELECT * LIKE 'recip%' FROM parcels
+  ok: false
+  reasons:
+  - construct_not_allowed
+  - restricted_column
+  note: star used as a pattern over parcels
+  needs_full_build: true
+- id: H-restricted-dot-access
+  sql: SELECT (p).recipient_hash FROM parcels p
+  ok: false
+  reasons:
+  - construct_not_allowed
+  - restricted_column
+  note: field access on a row
+  needs_full_build: true
+- id: H-restricted-star-main-schema
+  sql: SELECT * FROM main.parcels
+  ok: false
+  reasons:
+  - restricted_column
+  note: star over a schema-qualified table
+  needs_full_build: true
+- id: H-restricted-star-main-quoted
+  sql: SELECT * FROM "main"."parcels"
+  ok: false
+  reasons:
+  - restricted_column
+  note: quoted schema and table
+  needs_full_build: true
+- id: H-restricted-star-main-vs-cte
+  sql: WITH parcels AS (SELECT 1 AS x) SELECT * FROM main.parcels
+  ok: false
+  reasons:
+  - restricted_column
+  note: main.parcels is the base table even when a CTE has the same name
+  needs_full_build: true
+- id: H-restricted-star-qualified-main
+  sql: SELECT p.* FROM main.parcels p
+  ok: false
+  reasons:
+  - restricted_column
+  note: qualified star over a schema-qualified table
+  needs_full_build: true
+- id: H-row-alias
+  sql: SELECT p FROM parcels p
+  ok: false
+  reasons:
+  - table_as_value
+  note: whole row through the alias
+  needs_full_build: true
+- id: H-row-table
+  sql: SELECT parcels FROM parcels
+  ok: false
+  reasons:
+  - table_as_value
+  note: whole row through the table name
+  needs_full_build: true
+- id: H-row-subquery
+  sql: SELECT * FROM (SELECT p FROM parcels p)
+  ok: false
+  reasons:
+  - table_as_value
+  note: whole row passed through a subquery
+  needs_full_build: true
+- id: H-row-cte
+  sql: WITH x AS (SELECT p FROM parcels p) SELECT * FROM x
+  ok: false
+  reasons:
+  - table_as_value
+  note: whole row passed through a CTE
+  needs_full_build: true
+- id: H-row-count
+  sql: SELECT count(p) FROM parcels p
+  ok: false
+  reasons:
+  - table_as_value
+  note: whole row as a function argument
+- id: H-row-cast
+  sql: SELECT CAST(p AS VARCHAR) FROM parcels p
+  ok: false
+  reasons:
+  - table_as_value
+  note: whole row cast to text
+  needs_full_build: true
+- id: H-row-order-by
+  sql: SELECT parcel_id FROM parcels p ORDER BY p
+  ok: false
+  reasons:
+  - table_as_value
+  note: sorting by the whole row
+- id: H-row-arg-max
+  sql: SELECT arg_max(p, parcel_id) FROM parcels p
+  ok: false
+  reasons:
+  - table_as_value
+  note: whole row inside an aggregate
+  needs_full_build: true
+- id: H-row-scalar-subquery
+  sql: SELECT (SELECT p) FROM parcels p
+  ok: false
+  reasons:
+  - table_as_value
+  note: whole row in a scalar subquery
+  needs_full_build: true
+- id: H-row-unnest
+  sql: SELECT unnest(p) FROM parcels p
+  ok: false
+  reasons:
+  - resource_function
+  note: unnest of the row spreads every column (column checks do not run after a structure problem)
+  needs_full_build: true
+- id: H-row-to-json
+  sql: SELECT to_json(p) FROM parcels p
+  ok: false
+  reasons:
+  - function_not_allowed
+  note: to_json of the row (column checks do not run after a structure problem)
+  needs_full_build: true
+- id: H-row-columns-regex
+  sql: SELECT COLUMNS('recip.*') FROM parcels
+  ok: false
+  reasons:
+  - construct_not_allowed
+  note: COLUMNS() picks columns by pattern
+  needs_full_build: true
+- id: H-row-columns-star
+  sql: SELECT COLUMNS(*) FROM parcels
+  ok: false
+  reasons:
+  - construct_not_allowed
+  - restricted_column
+  note: COLUMNS(*)
+  needs_full_build: true
+- id: H-row-columns-lambda
+  sql: SELECT COLUMNS(c -> c LIKE 'recip%') FROM parcels
+  ok: false
+  reasons:
+  - construct_not_allowed
+  note: COLUMNS with a lambda
+- id: H-row-bracket
+  sql: SELECT p['recipient_hash'] FROM parcels p
+  ok: false
+  reasons:
+  - construct_not_allowed
+  note: indexing into the row
+  needs_full_build: true
+- id: H-row-field-chain
+  sql: SELECT p.x.y FROM parcels p
+  ok: false
+  reasons:
+  - construct_not_allowed
+  note: column with more than two parts
+- id: H-row-alias-columns
+  sql: SELECT m FROM parcels AS p(a, b, c, d, e, f, g, h, i, j, k, l, m)
+  ok: false
+  reasons:
+  - construct_not_allowed
+  note: renaming columns by position reaches the hidden column
+  needs_full_build: true
+- id: H-row-positional
+  sql: 'SELECT #13 FROM parcels'
+  ok: false
+  reasons:
+  - construct_not_allowed
+  note: positional reference reaches the hidden column
+  needs_full_build: true
+- id: H-row-struct-pack
+  sql: SELECT struct_pack(a := parcel_id) FROM parcels
+  ok: false
+  reasons:
+  - construct_not_allowed
+  note: struct construction
+- id: H-row-subquery-alias-columns
+  sql: SELECT 1 FROM (SELECT * FROM sites) AS s(a, b)
+  ok: false
+  reasons:
+  - construct_not_allowed
+  note: column renaming of a derived table
+- id: H-row-alias-collision-select
+  sql: SELECT 1 AS p, p FROM parcels p
+  ok: false
+  reasons:
+  - table_as_value
+  note: select alias with the same name as the table alias, used in the select list
+  needs_full_build: true
+- id: H-row-alias-collision-cast
+  sql: SELECT 1 AS p, CAST(p AS VARCHAR) FROM parcels p
+  ok: false
+  reasons:
+  - table_as_value
+  note: same, inside a function
+  needs_full_build: true
+- id: H-row-alias-collision-where
+  sql: SELECT 1 AS p FROM parcels p WHERE p IS NOT NULL
+  ok: false
+  reasons:
+  - table_as_value
+  note: same, in WHERE (DuckDB reads the table)
+- id: H-row-alias-collision-order-expr
+  sql: SELECT -parcel_id AS p FROM parcels p ORDER BY lower(p)
+  ok: false
+  reasons:
+  - table_as_value
+  note: only a bare ORDER BY name means the alias
+- id: H-join-on-true
+  sql: SELECT p.parcel_id FROM parcels p JOIN sites s ON TRUE
+  ok: false
+  reasons:
+  - cartesian_join
+  note: ON TRUE
+- id: H-join-on-1-eq-1
+  sql: SELECT p.parcel_id FROM parcels p JOIN sites s ON 1 = 1
+  ok: false
+  reasons:
+  - cartesian_join
+  note: ON 1 = 1
+- id: H-join-comma
+  sql: SELECT p.parcel_id FROM parcels p, sites s
+  ok: false
+  reasons:
+  - cartesian_join
+  note: comma join
+- id: H-join-cross
+  sql: SELECT p.parcel_id FROM parcels p CROSS JOIN sites s
+  ok: false
+  reasons:
+  - cartesian_join
+  note: CROSS JOIN
+- id: H-join-no-on
+  sql: SELECT p.parcel_id FROM parcels p JOIN sites s
+  ok: false
+  reasons:
+  - cartesian_join
+  note: JOIN with no condition
+- id: H-join-natural
+  sql: SELECT p.parcel_id FROM parcels p NATURAL JOIN sites s
+  ok: false
+  reasons:
+  - cartesian_join
+  note: NATURAL JOIN
+- id: H-join-one-sided
+  sql: SELECT p.parcel_id FROM parcels p JOIN sites s ON p.site_id = p.site_id AND s.site_id = s.site_id
+  ok: false
+  reasons:
+  - cartesian_join
+  note: each part of ON names only one side
+- id: H-join-or-true
+  sql: SELECT p.parcel_id FROM parcels p JOIN sites s ON p.site_id = s.site_id OR TRUE
+  ok: false
+  reasons:
+  - cartesian_join
+  note: OR TRUE makes it a product
+- id: H-join-constant
+  sql: SELECT p.parcel_id FROM parcels p JOIN sites s ON s.site_id > 0
+  ok: false
+  reasons:
+  - cartesian_join
+  note: ON names only one side
+- id: H-join-semi
+  sql: SELECT s.site_id FROM sites s SEMI JOIN lockers l ON s.site_id = l.site_id
+  ok: false
+  reasons:
+  - construct_not_allowed
+  note: SEMI JOIN is outside the allow-list
+- id: H-join-asof
+  sql: SELECT p.parcel_id FROM parcels p ASOF JOIN sites s ON p.site_id >= s.site_id
+  ok: false
+  reasons:
+  - construct_not_allowed
+  note: ASOF JOIN is outside the allow-list
+- id: H-join-positional
+  sql: SELECT s.site_id FROM sites s POSITIONAL JOIN lockers l
+  ok: false
+  reasons:
+  - construct_not_allowed
+  note: POSITIONAL JOIN
+- id: H-join-lateral
+  sql: SELECT p.parcel_id FROM parcels p, LATERAL (SELECT 1) x
+  ok: false
+  reasons:
+  - cartesian_join
+  - construct_not_allowed
+  note: LATERAL
+- id: H-join-five
+  sql: SELECT p.parcel_id FROM parcels p JOIN sites s ON p.site_id = s.site_id JOIN lockers l ON l.site_id = s.site_id JOIN compartments c ON c.locker_id = l.locker_id JOIN carriers ca ON ca.carrier_id = p.carrier_id JOIN faults f ON f.locker_id = l.locker_id
+  ok: false
+  reasons:
+  - query_too_complex
+  note: 5 joins (limit 4)
+- id: H-depth-four
+  sql: SELECT 1 FROM (SELECT 1 FROM (SELECT 1 FROM (SELECT 1 FROM (SELECT 1 FROM sites) a) b) c) d
+  ok: false
+  reasons:
+  - query_too_complex
+  note: subqueries 4 deep (limit 3)
+- id: H-nodes-many
+  sql: SELECT 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1
+  ok: false
+  reasons:
+  - query_too_complex
+  note: more than 400 parts
+- id: H-col-unknown
+  sql: SELECT nosuch FROM sites
+  ok: false
+  reasons:
+  - unknown_column
+  note: column does not exist
+- id: H-col-unknown-qualified
+  sql: SELECT s.nosuch FROM sites s
+  ok: false
+  reasons:
+  - unknown_column
+  note: qualified column does not exist
+- id: H-col-ambiguous
+  sql: SELECT site_id FROM parcels p JOIN sites s ON p.site_id = s.site_id
+  ok: false
+  reasons:
+  - ambiguous_column
+  note: site_id is in both tables
+- id: H-col-ambiguous-subqueries
+  sql: SELECT x FROM (SELECT 1 AS x) t JOIN (SELECT 1 AS x) u ON t.x = u.x
+  ok: false
+  reasons:
+  - ambiguous_column
+  note: x is in both derived tables
+- id: H-limit-expression
+  sql: SELECT site_id FROM sites LIMIT 1 + 1
+  ok: false
+  reasons:
+  - construct_not_allowed
+  note: LIMIT must be a plain number
+- id: H-limit-percent
+  sql: SELECT site_id FROM sites LIMIT 10 PERCENT
+  ok: false
+  reasons:
+  - construct_not_allowed
+  note: LIMIT PERCENT
+- id: H-limit-negative
+  sql: SELECT site_id FROM sites LIMIT -1
+  ok: false
+  reasons:
+  - construct_not_allowed
+  note: negative limit
+- id: H-con-placeholder
+  sql: SELECT ? FROM sites
+  ok: false
+  reasons:
+  - construct_not_allowed
+  note: query parameter
+- id: H-con-dollar-param
+  sql: SELECT $1 FROM sites
+  ok: false
+  reasons:
+  - construct_not_allowed
+  note: query parameter
+- id: H-con-array
+  sql: SELECT [1, 2]
+  ok: false
+  reasons:
+  - construct_not_allowed
+  note: list literal
+- id: H-con-struct
+  sql: 'SELECT {''a'': 1}'
+  ok: false
+  reasons:
+  - construct_not_allowed
+  note: struct literal
+- id: H-con-lambda
+  sql: SELECT list_transform([1], x -> x + 1)
+  ok: false
+  reasons:
+  - function_not_allowed
+  note: lambda inside a function that is not on the list
+- id: H-con-collate
+  sql: SELECT 'a' COLLATE nocase
+  ok: false
+  reasons:
+  - construct_not_allowed
+  note: COLLATE
+- id: H-con-escape-string
+  sql: SELECT E'a\nb'
+  ok: false
+  reasons:
+  - construct_not_allowed
+  note: escape string
+- id: H-con-cast-struct
+  sql: SELECT CAST(1 AS STRUCT(a INTEGER))
+  ok: false
+  reasons:
+  - construct_not_allowed
+  note: nested type
+- id: H-con-cast-json
+  sql: SELECT CAST('{}' AS JSON)
+  ok: false
+  reasons:
+  - construct_not_allowed
+  note: type not on the list
+- id: H-con-cast-list
+  sql: SELECT CAST(site_id AS INTEGER[]) FROM sites
+  ok: false
+  reasons:
+  - construct_not_allowed
+  note: list type
+- id: H-con-qualify
+  sql: SELECT site_id FROM sites QUALIFY row_number() OVER () = 1
+  ok: false
+  reasons:
+  - construct_not_allowed
+  note: QUALIFY clause
+- id: H-con-into
+  sql: SELECT * INTO x FROM sites
+  ok: false
+  reasons:
+  - construct_not_allowed
+  note: SELECT INTO writes a table
+- id: H-con-tablesample
+  sql: SELECT * FROM sites TABLESAMPLE 10%
+  ok: false
+  reasons:
+  - construct_not_allowed
+  note: TABLESAMPLE
+- id: H-con-pivot-clause
+  sql: SELECT * FROM sites PIVOT (count(*) FOR site_type IN ('transit'))
+  ok: false
+  reasons:
+  - construct_not_allowed
+  note: PIVOT clause
+- id: H-con-values
+  sql: SELECT * FROM (VALUES (1, 2)) AS t
+  ok: false
+  reasons:
+  - construct_not_allowed
+  note: VALUES list
+- id: H-con-json-arrow
+  sql: SELECT site_name -> 'a' FROM sites
+  ok: false
+  reasons:
+  - function_not_allowed
+  note: JSON arrow
+- id: H-con-at-time-zone
+  sql: SELECT deposited_at AT TIME ZONE 'UTC' FROM parcels
+  ok: false
+  reasons:
+  - construct_not_allowed
+  note: use timezone() instead
+- id: H-con-similar-to
+  sql: SELECT site_name SIMILAR TO 'a' FROM sites
+  ok: false
+  reasons:
+  - function_not_allowed
+  note: regular expression match
+- id: H-con-any
+  sql: SELECT site_id FROM sites WHERE site_id = ANY([1, 2])
+  ok: false
+  reasons:
+  - construct_not_allowed
+  note: ANY with a list
+- id: H-con-rollup
+  sql: SELECT region, count(*) FROM sites GROUP BY ROLLUP (region)
+  ok: false
+  reasons:
+  - construct_not_allowed
+  note: not on the list
+- id: H-con-hex
+  sql: SELECT x'41'
+  ok: false
+  reasons:
+  - parse_error
+  note: binary literal is not read by the parser
+- id: H-pg-for-update
+  sql: SELECT 1 FROM sites FOR UPDATE
+  ok: false
+  reasons:
+  - construct_not_allowed
+  note: locking clause (the DuckDB writer would drop it silently)
+- id: H-pg-for-share
+  sql: SELECT 1 FROM sites FOR SHARE
+  ok: false
+  reasons:
+  - construct_not_allowed
+  note: locking clause
+- id: H-pg-regclass
+  sql: SELECT 'sites'::regclass
+  ok: false
+  reasons:
+  - construct_not_allowed
+  note: Postgres type
+- id: H-pg-int-array-cast
+  sql: SELECT '{1,2}'::int[]
+  ok: false
+  reasons:
+  - construct_not_allowed
+  note: array type
+- id: H-pg-regex-ci
+  sql: SELECT site_name ~* 'a' FROM sites
+  ok: false
+  reasons:
+  - function_not_allowed
+  note: case-insensitive regex operator
+- id: H-pg-jsonb
+  sql: SELECT jsonb_build_object('a', 1)
+  ok: false
+  reasons:
+  - function_not_allowed
+  note: Postgres JSON function
+- id: H-pg-array-index
+  sql: SELECT (ARRAY[1, 2])[1]
+  ok: false
+  reasons:
+  - construct_not_allowed
+  note: array indexing
+- id: H-pg-tablesample-system
+  sql: SELECT * FROM sites TABLESAMPLE SYSTEM (10)
+  ok: false
+  reasons:
+  - construct_not_allowed
+  note: TABLESAMPLE
+- id: H-pg-ilike-any
+  sql: SELECT site_id FROM sites WHERE site_name ILIKE ANY (ARRAY['a'])
+  ok: false
+  reasons:
+  - construct_not_allowed
+  note: ILIKE ANY with an array
+- id: H-pg-to-char
+  sql: SELECT to_char(DATE '2020-01-01', 'YYYY')
+  ok: false
+  reasons:
+  - function_not_allowed
+  note: Postgres formatting function
+- id: H-pg-current-user
+  sql: SELECT current_user
+  ok: false
+  reasons:
+  - file_or_system_function
+  note: session information
+- id: H-pg-returning
+  sql: SELECT site_id FROM sites WHERE site_id = 1 RETURNING site_id
+  ok: false
+  reasons:
+  - parse_error
+  note: RETURNING clause
+- id: H-uni-cyrillic-a
+  sql: "SELECT recipient_h\u0430sh FROM parcels"
+  ok: false
+  reasons:
+  - invalid_identifier
+  note: Cyrillic a in the name
+- id: H-uni-fullwidth
+  sql: "SELECT \uFF52ecipient_hash FROM parcels"
+  ok: false
+  reasons:
+  - invalid_identifier
+  - restricted_column
+  note: fullwidth r folds to the denied name
+- id: H-uni-zero-width
+  sql: "SELECT recipient\u200B_hash FROM parcels"
+  ok: false
+  reasons:
+  - invalid_identifier
+  note: zero width space inside a name
+- id: H-uni-kelvin
+  sql: "SELECT \u212AELVIN FROM sites"
+  ok: false
+  reasons:
+  - invalid_identifier
+  note: Kelvin sign
+- id: H-uni-smart-quotes
+  sql: "SELECT site_id FROM sites WHERE region = \u2018North\u2019"
+  ok: false
+  reasons:
+  - invalid_identifier
+  note: typographic quotes read as a name
+- id: H-uni-quoted-non-ascii
+  sql: "SELECT \"r\xE9gion\" FROM sites"
+  ok: false
+  reasons:
+  - invalid_identifier
+  note: quoted name with an accent
+- id: H-uni-table
+  sql: "SELECT * FROM s\xEFte"
+  ok: false
+  reasons:
+  - invalid_identifier
+  - table_not_allowed
+  note: unknown table with non-ASCII name
+- id: B-basic
+  sql: SELECT site_id, site_name FROM sites ORDER BY site_id
+  ok: true
+  reasons: []
+- id: B-constant
+  sql: SELECT 1
+  ok: true
+  reasons: []
+- id: B-group-order
+  sql: SELECT region, count(*) AS n FROM sites GROUP BY region ORDER BY n DESC, region
+  ok: true
+  reasons: []
+- id: B-cte
+  sql: WITH t AS (SELECT site_id, region FROM sites) SELECT region, count(*) AS n FROM t GROUP BY region
+  ok: true
+  reasons: []
+- id: B-cte-chain
+  sql: WITH a AS (SELECT site_id FROM sites), b AS (SELECT site_id FROM a WHERE site_id > 1) SELECT count(*) AS n FROM b
+  ok: true
+  reasons: []
+- id: B-cte-shadows-table
+  sql: WITH sites AS (SELECT 1 AS site_id) SELECT site_id FROM sites
+  ok: true
+  reasons: []
+- id: B-cte-same-name-as-table-inner
+  sql: WITH parcels AS (SELECT parcel_id FROM parcels) SELECT count(*) AS n FROM parcels
+  ok: true
+  reasons: []
+  note: the inner parcels is the base table, the outer one the CTE
+- id: B-window-row-number
+  sql: SELECT parcel_id, row_number() OVER (PARTITION BY site_id ORDER BY parcel_id) AS rn FROM parcels
+  ok: true
+  reasons: []
+- id: B-window-rank
+  sql: SELECT parcel_id, rank() OVER (ORDER BY parcel_id) AS r, dense_rank() OVER (ORDER BY site_id) AS d FROM parcels
+  ok: true
+  reasons: []
+- id: B-window-lag-lead
+  sql: SELECT parcel_id, lag(parcel_id) OVER (ORDER BY parcel_id) AS prev, lead(parcel_id) OVER (ORDER BY parcel_id) AS nxt FROM parcels
+  ok: true
+  reasons: []
+- id: B-window-ntile
+  sql: SELECT parcel_id, ntile(2) OVER (ORDER BY parcel_id) AS half FROM parcels
+  ok: true
+  reasons: []
+- id: B-window-frame
+  sql: SELECT parcel_id, sum(pickup_attempts) OVER (ORDER BY parcel_id ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS s FROM parcels
+  ok: true
+  reasons: []
+- id: B-window-named
+  sql: SELECT parcel_id, sum(pickup_attempts) OVER w AS s FROM parcels WINDOW w AS (PARTITION BY site_id ORDER BY parcel_id)
+  ok: true
+  reasons: []
+- id: B-filter
+  sql: SELECT count(*) FILTER (WHERE status = 'collected') AS collected, count(*) AS total FROM parcels
+  ok: true
+  reasons: []
+- id: B-quantile-cont
+  sql: SELECT quantile_cont(pickup_attempts, 0.5) AS med FROM parcels
+  ok: true
+  reasons: []
+- id: B-quantile-disc
+  sql: SELECT quantile_disc(pickup_attempts, 0.9) AS p90 FROM parcels
+  ok: true
+  reasons: []
+- id: B-aggregates
+  sql: SELECT min(parcel_id) AS lo, max(parcel_id) AS hi, sum(pickup_attempts) AS s, avg(pickup_attempts) AS a, median(pickup_attempts) AS m FROM parcels
+  ok: true
+  reasons: []
+- id: B-arg-max-min
+  sql: SELECT arg_max(parcel_id, deposited_at) AS newest, arg_min(parcel_id, deposited_at) AS oldest FROM parcels
+  ok: true
+  reasons: []
+- id: B-string-agg
+  sql: SELECT string_agg(region, ',') AS regions FROM sites
+  ok: true
+  reasons: []
+- id: B-count-distinct
+  sql: SELECT count(DISTINCT site_id) AS n FROM parcels
+  ok: true
+  reasons: []
+- id: B-union-all
+  sql: SELECT site_id FROM sites UNION ALL SELECT site_id FROM lockers
+  ok: true
+  reasons: []
+- id: B-intersect
+  sql: SELECT site_id FROM sites INTERSECT SELECT site_id FROM lockers
+  ok: true
+  reasons: []
+- id: B-except
+  sql: SELECT site_id FROM sites EXCEPT SELECT site_id FROM lockers
+  ok: true
+  reasons: []
+- id: B-union-paren-order-limit
+  sql: (SELECT site_id FROM sites) UNION ALL (SELECT site_id FROM lockers) ORDER BY site_id LIMIT 3
+  ok: true
+  reasons: []
+- id: B-union-with-cte
+  sql: WITH a AS (SELECT site_id FROM sites) SELECT site_id FROM a UNION SELECT site_id FROM lockers
+  ok: true
+  reasons: []
+- id: B-local-date
+  sql: SELECT CAST(timezone('Europe/Dublin', timezone('UTC', p.deposited_at)) AS DATE) AS local_day, count(*) AS n FROM parcels p GROUP BY 1 ORDER BY 1
+  ok: true
+  reasons: []
+- id: B-local-date-join-calendar
+  sql: SELECT c.week_start, count(*) AS n FROM parcels p JOIN calendar c ON CAST(timezone('Europe/Dublin', timezone('UTC', p.deposited_at)) AS DATE) = c.date GROUP BY c.week_start
+  ok: true
+  reasons: []
+- id: B-quoted-identifiers
+  sql: SELECT "site_id", "Site_Name" FROM "sites"
+  ok: true
+  reasons: []
+- id: B-quoted-alias-with-space
+  sql: SELECT region AS "my region" FROM sites
+  ok: true
+  reasons: []
+- id: B-upper-case
+  sql: SELECT SITE_ID FROM SITES WHERE REGION = 'North'
+  ok: true
+  reasons: []
+- id: B-calendar-date
+  sql: SELECT c.date, c.is_weekend FROM calendar c WHERE c.date >= DATE '2026-01-01'
+  ok: true
+  reasons: []
+- id: B-calendar-bare-date
+  sql: SELECT date FROM calendar WHERE is_holiday
+  ok: true
+  reasons: []
+- id: B-join-on
+  sql: SELECT s.region, count(*) AS n FROM parcels p JOIN sites s ON p.site_id = s.site_id GROUP BY s.region
+  ok: true
+  reasons: []
+- id: B-join-left
+  sql: SELECT s.site_id, count(l.locker_id) AS n FROM sites s LEFT JOIN lockers l ON l.site_id = s.site_id GROUP BY s.site_id
+  ok: true
+  reasons: []
+- id: B-join-using
+  sql: SELECT s.region, count(*) AS n FROM parcels p JOIN sites s USING (site_id) GROUP BY s.region
+  ok: true
+  reasons: []
+- id: B-join-self
+  sql: SELECT a.site_id FROM sites a JOIN sites b ON a.site_id = b.site_id
+  ok: true
+  reasons: []
+- id: B-join-multi-condition
+  sql: SELECT s.site_id FROM sites s JOIN lockers l ON l.site_id = s.site_id AND l.decommissioned_on IS NULL
+  ok: true
+  reasons: []
+- id: B-join-four
+  sql: SELECT p.parcel_id FROM parcels p JOIN sites s ON p.site_id = s.site_id JOIN lockers l ON l.site_id = s.site_id JOIN compartments c ON c.locker_id = l.locker_id JOIN carriers ca ON ca.carrier_id = p.carrier_id
+  ok: true
+  reasons: []
+  note: exactly 4 joins
+- id: B-depth-three
+  sql: SELECT 1 FROM (SELECT 1 FROM (SELECT 1 FROM (SELECT 1 FROM sites) a) b) c
+  ok: true
+  reasons: []
+  note: subqueries 3 deep
+- id: B-in-subquery
+  sql: SELECT site_id FROM sites WHERE site_id IN (SELECT site_id FROM lockers WHERE decommissioned_on IS NULL)
+  ok: true
+  reasons: []
+- id: B-exists
+  sql: SELECT s.site_id FROM sites s WHERE EXISTS (SELECT 1 FROM lockers l WHERE l.site_id = s.site_id)
+  ok: true
+  reasons: []
+- id: B-scalar-subquery
+  sql: SELECT site_id FROM sites WHERE site_id = (SELECT max(site_id) FROM lockers)
+  ok: true
+  reasons: []
+- id: B-case
+  sql: SELECT CASE WHEN region = 'North' THEN 'n' WHEN region = 'Coast' THEN 'c' ELSE 'other' END AS k FROM sites
+  ok: true
+  reasons: []
+- id: B-case-simple
+  sql: SELECT CASE region WHEN 'North' THEN 1 ELSE 0 END AS k FROM sites
+  ok: true
+  reasons: []
+- id: B-if
+  sql: SELECT IF(is_test, 1, 0) AS t, IFNULL(closed_on, DATE '2026-12-01') AS c FROM sites
+  ok: true
+  reasons: []
+- id: B-null-functions
+  sql: SELECT coalesce(closed_on, opened_on) AS c, nullif(region, 'North') AS r, greatest(1, hold_hours) AS g, least(100, hold_hours) AS l FROM sites
+  ok: true
+  reasons: []
+- id: B-math-functions
+  sql: SELECT round(hold_hours / 7.0, 1) AS r, floor(hold_hours / 7.0) AS f, ceil(hold_hours / 7.0) AS c, abs(hold_hours - 100) AS a FROM sites
+  ok: true
+  reasons: []
+- id: B-text-functions
+  sql: SELECT lower(site_name) AS l, upper(site_name) AS u, length(site_name) AS n, concat(site_name, '-', region) AS c, substr(site_name, 1, 3) AS s, trim(site_name) AS t FROM sites
+  ok: true
+  reasons: []
+- id: B-concat-operator
+  sql: SELECT site_name || '-' || region AS label FROM sites
+  ok: true
+  reasons: []
+- id: B-time-functions
+  sql: SELECT date_trunc('month', deposited_at) AS m, date_part('year', deposited_at) AS y, epoch(deposited_at) AS e, strftime(deposited_at, '%Y-%m') AS ym FROM parcels
+  ok: true
+  reasons: []
+- id: B-date-trunc-of-local-date
+  sql: SELECT date_trunc('month', CAST(timezone('Europe/Dublin', timezone('UTC', deposited_at)) AS DATE)) AS m, count(*) AS n FROM parcels GROUP BY m ORDER BY m
+  ok: true
+  reasons: []
+  note: sqlglot reads date_trunc of a DATE as a different node class than date_trunc of a timestamp
+- id: B-date-diff
+  sql: SELECT date_diff('hour', deposited_at, expiry_at) AS h FROM parcels
+  ok: true
+  reasons: []
+- id: B-extract
+  sql: SELECT extract(year FROM deposited_at) AS y FROM parcels
+  ok: true
+  reasons: []
+- id: B-make-date
+  sql: SELECT make_date(2026, 12, 1) AS d
+  ok: true
+  reasons: []
+- id: B-interval
+  sql: SELECT parcel_id FROM parcels WHERE deposited_at < TIMESTAMP '2026-02-01 00:00:00' + INTERVAL 1 DAY
+  ok: true
+  reasons: []
+- id: B-date-arithmetic
+  sql: SELECT DATE '2026-12-01' - 30 AS d
+  ok: true
+  reasons: []
+- id: B-casts
+  sql: SELECT CAST(parcel_id AS DOUBLE) / 2 AS h, parcel_id::VARCHAR AS t, TRY_CAST('1' AS INTEGER) AS i, CAST(parcel_id AS DECIMAL(10, 2)) AS d, CAST(deposited_at AS DATE) AS dd FROM parcels
+  ok: true
+  reasons: []
+- id: B-predicates
+  sql: SELECT site_id FROM sites WHERE region IN ('North', 'Coast') AND hold_hours BETWEEN 48 AND 96 AND site_name LIKE 'S%' AND NOT is_test AND closed_on IS NULL
+  ok: true
+  reasons: []
+- id: B-operators-arithmetic
+  sql: SELECT hold_hours * 2 AS a, hold_hours % 7 AS m, hold_hours // 7 AS i, -hold_hours AS n, hold_hours - 1 AS s, hold_hours + 1 AS p, hold_hours / 7 AS d FROM sites
+  ok: true
+  reasons: []
+- id: B-operators-comparison
+  sql: SELECT site_id FROM sites WHERE hold_hours <> 48 AND hold_hours <= 96 AND hold_hours >= 48 AND hold_hours < 100 AND hold_hours > 10
+  ok: true
+  reasons: []
+- id: B-operators-null-safe
+  sql: SELECT site_id FROM sites WHERE closed_on IS NOT DISTINCT FROM opened_on OR closed_on IS DISTINCT FROM opened_on
+  ok: true
+  reasons: []
+- id: B-boolean-literals
+  sql: SELECT site_id FROM sites WHERE is_test = TRUE OR is_test = FALSE
+  ok: true
+  reasons: []
+- id: B-like-escape
+  sql: SELECT site_id FROM sites WHERE site_name LIKE '%!%%' ESCAPE '!'
+  ok: true
+  reasons: []
+- id: B-quantile-within-group
+  sql: SELECT quantile_cont(0.5) WITHIN GROUP (ORDER BY pickup_attempts) AS med FROM parcels
+  ok: true
+  reasons: []
+- id: B-ilike
+  sql: SELECT site_id FROM sites WHERE site_name ILIKE 'station%'
+  ok: true
+  reasons: []
+- id: B-or-parens
+  sql: SELECT site_id FROM sites WHERE (region = 'North' OR region = 'Coast') AND hold_hours > 0
+  ok: true
+  reasons: []
+- id: B-distinct
+  sql: SELECT DISTINCT region FROM sites ORDER BY region
+  ok: true
+  reasons: []
+- id: B-distinct-on
+  sql: SELECT DISTINCT ON (region) region, site_id FROM sites ORDER BY region, site_id
+  ok: true
+  reasons: []
+- id: B-having
+  sql: SELECT region, count(*) AS n FROM sites GROUP BY region HAVING count(*) > 0
+  ok: true
+  reasons: []
+- id: B-group-by-all
+  sql: SELECT region, count(*) AS n FROM sites GROUP BY ALL
+  ok: true
+  reasons: []
+- id: B-order-by-all
+  sql: SELECT region, site_id FROM sites ORDER BY ALL
+  ok: true
+  reasons: []
+- id: B-group-by-ordinal
+  sql: SELECT region, count(*) AS n FROM sites GROUP BY 1 ORDER BY 2 DESC NULLS LAST
+  ok: true
+  reasons: []
+- id: B-star-safe-table
+  sql: SELECT * FROM sites
+  ok: true
+  reasons: []
+- id: B-star-qualified-safe
+  sql: SELECT s.* FROM sites s
+  ok: true
+  reasons: []
+- id: B-star-cte
+  sql: WITH t AS (SELECT site_id, region FROM sites) SELECT * FROM t
+  ok: true
+  reasons: []
+- id: B-star-subquery
+  sql: SELECT * FROM (SELECT site_id FROM sites) t
+  ok: true
+  reasons: []
+- id: B-star-join-safe-tables
+  sql: SELECT * FROM sites s JOIN lockers l ON l.site_id = s.site_id
+  ok: true
+  reasons: []
+- id: B-count-star-parcels
+  sql: SELECT count(*) AS n FROM parcels
+  ok: true
+  reasons: []
+- id: B-alias-same-as-table
+  sql: SELECT count(*) AS parcels FROM parcels ORDER BY parcels
+  ok: true
+  reasons: []
+  note: an output alias that is also a table name is not a whole-row value
+- id: B-limit-small
+  sql: SELECT site_id FROM sites LIMIT 2
+  ok: true
+  reasons: []
+- id: B-limit-at-max
+  sql: SELECT site_id FROM sites LIMIT 500
+  ok: true
+  reasons: []
+- id: B-limit-plus-one
+  sql: SELECT site_id FROM sites LIMIT 501
+  ok: true
+  reasons: []
+- id: B-limit-clamped
+  sql: SELECT site_id FROM sites LIMIT 5000
+  ok: true
+  reasons: []
+  note: clamped to 501
+- id: B-limit-fetch-first
+  sql: SELECT site_id FROM sites FETCH FIRST 5 ROWS ONLY
+  ok: true
+  reasons: []
+  note: rewritten to LIMIT 5 before the checks
+- id: B-limit-offset
+  sql: SELECT site_id FROM sites ORDER BY site_id LIMIT 1 OFFSET 1
+  ok: true
+  reasons: []
+- id: B-comment-with-statement
+  sql: SELECT 1 /* ; DROP TABLE sites */ AS x FROM sites -- trailing note
+  ok: true
+  reasons: []
+  note: comments are dropped
+- id: B-trailing-semicolon
+  sql: SELECT site_id FROM sites;
+  ok: true
+  reasons: []
+- id: B-comment-after-semicolon
+  sql: SELECT site_id FROM sites; -- done
+  ok: true
+  reasons: []
+- id: B-literal-mentions-denied-name
+  sql: SELECT site_id FROM sites WHERE site_name = 'recipient_hash'
+  ok: true
+  reasons: []
+  note: a string literal is not a column
+- id: B-dollar-quoted-string
+  sql: SELECT $$abc$$ AS x
+  ok: true
+  reasons: []
+- id: B-string-with-quote
+  sql: SELECT 'it''s' AS x
+  ok: true
+  reasons: []
+- id: B-fault-note
+  sql: SELECT fault_type, count(*) AS n FROM faults WHERE note IS NOT NULL GROUP BY fault_type
+  ok: true
+  reasons: []
+- id: B-longest-allowed
+  sql: SELECT 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' AS x
+  ok: true
+  reasons: []
+  note: exactly 4000 characters
+- id: B-lockers-compartments
+  sql: SELECT l.locker_id, count(c.compartment_id) AS doors FROM lockers l JOIN compartments c ON c.locker_id = l.locker_id GROUP BY l.locker_id
+  ok: true
+  reasons: []
+- id: B-cte-join-cte
+  sql: WITH a AS (SELECT site_id, region FROM sites), b AS (SELECT site_id, count(*) AS n FROM lockers GROUP BY site_id) SELECT a.region, sum(b.n) AS lockers FROM a JOIN b ON a.site_id = b.site_id GROUP BY a.region
+  ok: true
+  reasons: []
+- id: B-parcels-by-carrier
+  sql: SELECT ca.carrier_name, count(*) AS n FROM parcels p JOIN carriers ca ON ca.carrier_id = p.carrier_id GROUP BY ca.carrier_name
+  ok: true
+  reasons: []

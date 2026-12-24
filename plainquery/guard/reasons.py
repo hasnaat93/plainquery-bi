@@ -34,6 +34,9 @@ class ReasonCode(StrEnum):
     # Shape
     CARTESIAN_JOIN = "cartesian_join"
     QUERY_TOO_COMPLEX = "query_too_complex"
+    # Added by the guard order (may add, never rename or remove)
+    INVALID_IDENTIFIER = "invalid_identifier"  # a name with characters outside plain ASCII
+    RENDER_MISMATCH = "render_mismatch"  # re-rendered SQL did not parse back to the same tree
 
 
 class Reason(BaseModel):
