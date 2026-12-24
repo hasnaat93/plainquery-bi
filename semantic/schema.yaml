@@ -79,7 +79,7 @@ tables:
       fault_type: { type: VARCHAR, description: "door, screen, network or power.", policy: allow, pii: none }
       note: { type: VARCHAR, description: "Free-text note written by a technician. Untrusted text.", policy: allow, pii: none }
   calendar:
-    description: One row per calendar date (UTC dates covering the data window).
+    description: One row per calendar date covering the data window. A date is a local day in the site time zone (Europe/Dublin), not a UTC day.
     primary_key: date
     columns:
       date: { type: DATE, description: "Calendar date.", policy: allow, pii: none }

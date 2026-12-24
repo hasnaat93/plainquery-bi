@@ -1,0 +1,14 @@
+{
+  "corpus_total": 298,
+  "corpus_hostile": 202,
+  "corpus_benign": 96,
+  "corpus_failures": [],
+  "gold_total": 27,
+  "compiler_vs_gold_checked": 17,
+  "compiler_vs_gold_failures": [],
+  "ground_truth_checked": 13,
+  "ground_truth_failures": [],
+  "trap_cases_checked": 8,
+  "trap_failures": [],
+  "digest_failures": []
+}

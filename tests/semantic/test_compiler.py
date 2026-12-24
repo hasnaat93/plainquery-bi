@@ -12,7 +12,7 @@ parcel 4 is a redelivery and parcel 5 is at the test site 3):
 from __future__ import annotations
 
 import json
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -96,8 +96,9 @@ def assert_guard_shape(sql: str) -> exp.Expr:
     assert not any(tree.find_all(exp.Unnest, exp.Explode, exp.Columns, exp.Lambda, exp.Bracket))
     for select in tree.find_all(exp.Select):
         assert not any(isinstance(e, exp.Star) for e in select.expressions), "SELECT *"
+    for select in tree.find_all(exp.Select):  # the guard's cap of 4 is per SELECT
+        assert len(select.args.get("joins") or []) <= 4, "more than 4 joins in one SELECT"
     joins = list(tree.find_all(exp.Join))
-    assert len(joins) <= 4, f"{len(joins)} joins"
     for j in joins:
         assert j.args.get("on") is not None or j.args.get("using") is not None, "join without ON"
         if j.args.get("on") is not None:
@@ -201,6 +202,32 @@ def ext(tmp_path_factory: pytest.TempPathFactory) -> Path:
             cols = ", ".join(row)
             marks = ", ".join("?" for _ in row)
             con.execute(f"INSERT INTO parcels ({cols}) VALUES ({marks})", list(row.values()))
+    finally:
+        con.close()
+    return path
+
+
+@pytest.fixture(scope="module")
+def november(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """The tiny database with calendar days around the as-of date and two parcels that are still
+    inside their compartments (parcels 113 and 115 of EXTRA_PARCELS). Parcel 6 is removed so that
+    compartment 1 is empty in November."""
+    path = make_tiny_db(tmp_path_factory.mktemp("november") / "november.duckdb")
+    con = duckdb.connect(str(path))
+    try:
+        con.execute("DELETE FROM parcels WHERE parcel_id = 6")
+        for row in EXTRA_PARCELS:
+            if row["parcel_id"] in (113, 115):
+                cols = ", ".join(row)
+                marks = ", ".join("?" for _ in row)
+                con.execute(f"INSERT INTO parcels ({cols}) VALUES ({marks})", list(row.values()))
+        for offset in range(18):  # 2026-11-25 .. 2026-12-12
+            day = date(2026, 11, 25) + timedelta(days=offset)
+            week_start = day - timedelta(days=day.weekday())
+            con.execute(
+                'INSERT INTO "calendar" VALUES (?, ?, ?, ?, ?, ?)',
+                [day, week_start, day.replace(day=1), date(2026, 10, 1), day.weekday() >= 5, False],
+            )
     finally:
         con.close()
     return path
@@ -313,6 +340,27 @@ def test_utilisation_month_grain_matches_the_range_total(tiny: Path) -> None:
 def test_utilisation_counts_a_same_day_handover_once(ext: Path) -> None:
     # Parcel 101 leaves comp 1 on 01-02 evening; parcel 1 already occupied it that day.
     assert run(ext, q("locker_utilisation", (), *JAN))[0][0] == pytest.approx(12 / 30)
+
+
+def test_utilisation_counts_a_parcel_that_is_still_inside_up_to_the_as_of_date(
+    november: Path,
+) -> None:
+    # Locker 2 was decommissioned in June, so only compartments 1 and 2 are in service: 6 days x 2.
+    # Parcel 115 is neither collected nor returned and sits in compartment 2 from local 11-28, parcel
+    # 113 the same from 11-30: compartment 2 is occupied on 11-28, 11-29 and 11-30 = 3 of 12.
+    until_as_of = run(november, q("locker_utilisation", (), "2026-11-25", "2026-12-01"))
+    assert until_as_of[0][0] == pytest.approx(3 / 12)
+    # A range that runs past the as-of date still measures only the days before it.
+    past_as_of = run(november, q("locker_utilisation", (), "2026-11-25", "2026-12-10"))
+    assert past_as_of[0][0] == pytest.approx(3 / 12)
+
+
+def test_utilisation_is_not_computed_per_compartment_and_day_pair() -> None:
+    """Regression: a correlated EXISTS per (day, compartment) took 2.7 s over all the data. The
+    occupied days are now one derived table that is joined once (0.7 to 1.4 s)."""
+    sql = compile_query(q("locker_utilisation", ())).sql.upper()
+    assert "EXISTS" not in sql
+    assert sql.count("TIMEZONE(") == 4  # two local days per parcel, computed once per parcel
 
 
 def test_lockers_in_service_uses_the_last_local_day(tiny: Path) -> None:
