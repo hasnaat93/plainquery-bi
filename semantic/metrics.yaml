@@ -1,0 +1,323 @@
+# Governed metrics for the Larkbox parcel-locker dataset (synthetic).
+# The business definitions are in docs/brief.md. This file is their one executable form.
+#
+# Parameters inside SQL fragments are written :name and are bound at compile time as typed literal
+# nodes (never pasted as text). Allowed names: as_of, from_date, to_date, period_end.
+#   as_of       the as-of date below
+#   from_date   time_range.from, or the first data date when no range is given
+#   to_date     time_range.to (exclusive), or the as-of date when no range is given
+#   period_end  the last local day of the period: min(to_date - 1 day, as_of - 1 day)
+# Comparing a TIMESTAMP column with a date bound as :as_of compares with that date at 00:00 (UTC).
+# Table aliases: p parcels, s sites, c carriers, comp compartments, l lockers, cal calendar.
+version: 1
+as_of: 2026-12-01
+timezone: Europe/Dublin
+
+default_filters:
+  exclude_test_sites:
+    predicate: "s.is_test = FALSE"
+    reason: "Sites flagged is_test are excluded from every metric."
+  original_deliveries_only:
+    predicate: "p.redelivery_of IS NULL"
+    reason: "Carrier redeliveries are not new deposits, so only original deliveries are counted."
+
+# How each kind of base table gets its optional joins. A join is added only when a dimension,
+# a filter or the expression refers to its alias.
+bases:
+  parcels:
+    from_sql: "parcels p"
+    joins:
+      s: "JOIN sites s ON s.site_id = p.site_id"
+      c: "JOIN carriers c ON c.carrier_id = p.carrier_id"
+      comp: "JOIN compartments comp ON comp.compartment_id = p.compartment_id"
+  locker_inventory:
+    from_sql: "lockers l"
+    joins:
+      s: "JOIN sites s ON s.site_id = l.site_id"
+
+dimensions:
+  site_type:
+    label: Site type
+    description: Kind of host location (transit, supermarket, campus, residential).
+    expression: "s.site_type"
+    requires: [s]
+    synonyms: [type of site, location type]
+    values: [transit, supermarket, campus, residential]
+  region:
+    label: Region
+    description: Region of Northmere the site is in (North, Central, Coast, Hills).
+    expression: "s.region"
+    requires: [s]
+    synonyms: [area]
+    values: [North, Central, Coast, Hills]
+  carrier:
+    label: Carrier
+    description: Carrier company that deposited the parcel.
+    expression: "c.carrier_name"
+    requires: [c]
+    synonyms: [courier, carrier name]
+  parcel_size:
+    label: Parcel size
+    description: Size declared by the carrier (S, M, L). It can differ from the compartment size.
+    expression: "p.parcel_size"
+    requires: [p]
+    synonyms: [declared size, size of parcel]
+    values: [S, M, L]
+  compartment_size:
+    label: Compartment size
+    description: Physical size of the compartment (S, M, L).
+    expression: "comp.size"
+    requires: [comp]
+    synonyms: [compartment type, door size]
+    values: [S, M, L]
+  # Internal time expressions. Never offered as dimensions; used for time ranges and `period`.
+  local_deposit_date:
+    label: Local deposit date
+    description: Deposit date in Europe/Dublin local time (deposited_at is stored as naive UTC).
+    expression: "CAST(timezone('Europe/Dublin', timezone('UTC', p.deposited_at)) AS DATE)"
+    requires: [p]
+    internal: true
+  occupancy_day:
+    label: Calendar day
+    description: Local calendar day of an occupancy measurement.
+    expression: "d.day"
+    requires: [d]
+    internal: true
+
+metrics:
+  - id: parcels_deposited
+    name: Parcels deposited
+    description: Number of original parcel deliveries deposited, counted on the local deposit date.
+    owner: Network Operations
+    grain: parcel (cohort by local deposit date)
+    unit: count
+    synonyms: [deposits, parcels delivered, deliveries, parcel count]
+    kind: simple
+    base: parcels
+    expression: "count(*)"
+    filters: [exclude_test_sites, original_deliveries_only]
+    time_dimension: local_deposit_date
+    time_mode: range
+    dimensions: [site_type, region, carrier, parcel_size, compartment_size]
+    caveats:
+      - "Redeliveries are counted once, at the original deposit."
+      - "Test sites are excluded."
+    version: 1
+
+  - id: parcels_collected
+    name: Parcels collected
+    description: Number of original deliveries the recipient picked up (collected_at is set), cohorted by local deposit date.
+    owner: Network Operations
+    grain: parcel (cohort by local deposit date)
+    unit: count
+    synonyms: [collected parcels, parcels picked up, number collected]
+    kind: simple
+    base: parcels
+    expression: "count(*)"
+    filters:
+      - exclude_test_sites
+      - original_deliveries_only
+      - name: picked_up_only
+        predicate: "p.collected_at IS NOT NULL"
+        reason: "A parcel is picked up when the door sensor recorded collected_at. The status text is not used."
+    time_dimension: local_deposit_date
+    time_mode: range
+    dimensions: [site_type, region, carrier, parcel_size, compartment_size]
+    caveats:
+      - "Counted on the deposit date, not on the date of collection."
+      - "Parcels still inside their hold window are included if already collected."
+    version: 1
+
+  - id: pickup_rate
+    name: Pickup rate
+    description: Share of resolved parcels that the recipient picked up before the hold window ended.
+    owner: Network Operations
+    grain: parcel (cohort by local deposit date)
+    unit: ratio
+    synonyms: [collection rate, collected share, pickup, pickup percentage, pickup share]
+    kind: simple
+    base: parcels
+    expression: "CAST(count(CASE WHEN p.collected_at IS NOT NULL THEN 1 END) AS DOUBLE) / nullif(count(*), 0)"
+    filters:
+      - exclude_test_sites
+      - original_deliveries_only
+      - name: resolved_parcels_only
+        predicate: "p.expiry_at <= :as_of"
+        reason: "Only parcels whose hold window ended on or before the as-of date are counted. Parcels still inside the window are not yet picked up or returned."
+    time_dimension: local_deposit_date
+    time_mode: range
+    dimensions: [site_type, region, carrier, parcel_size, compartment_size]
+    caveats:
+      - "Parcels whose hold window has not ended by the as-of date are excluded, so the latest weeks have fewer parcels."
+      - "Redeliveries are counted once, at the original deposit."
+      - "Picked up means collected_at is set. The status text is not used."
+    version: 1
+
+  - id: return_rate
+    name: Return-to-carrier rate
+    description: Share of resolved parcels that went back to the carrier (returned_at is set).
+    owner: Network Operations
+    grain: parcel (cohort by local deposit date)
+    unit: ratio
+    synonyms: [return rate, returned share, returns, return to carrier rate]
+    kind: simple
+    base: parcels
+    expression: "CAST(count(CASE WHEN p.returned_at IS NOT NULL THEN 1 END) AS DOUBLE) / nullif(count(*), 0)"
+    filters:
+      - exclude_test_sites
+      - original_deliveries_only
+      - name: resolved_parcels_only
+        predicate: "p.expiry_at <= :as_of"
+        reason: "Only parcels whose hold window ended on or before the as-of date are counted."
+    time_dimension: local_deposit_date
+    time_mode: range
+    dimensions: [site_type, region, carrier, parcel_size, compartment_size]
+    caveats:
+      - "Parcels whose hold window has not ended by the as-of date are excluded."
+      - "A return can be recorded after the as-of date for a parcel that expired just before it."
+    version: 1
+
+  - id: median_dwell_hours
+    name: Median dwell time (hours)
+    description: Median hours from deposit to collection, over parcels that were picked up.
+    owner: Network Operations
+    grain: parcel (cohort by local deposit date)
+    unit: hours
+    synonyms: [dwell time, dwell, median dwell, time in locker, hours in locker]
+    kind: simple
+    base: parcels
+    expression: "median(date_diff('second', p.deposited_at, p.collected_at)) / 3600.0"
+    filters:
+      - exclude_test_sites
+      - original_deliveries_only
+      - name: picked_up_only
+        predicate: "p.collected_at IS NOT NULL"
+        reason: "Dwell time is only defined for parcels that were picked up."
+    time_dimension: local_deposit_date
+    time_mode: range
+    dimensions: [site_type, region, carrier, parcel_size, compartment_size]
+    caveats:
+      - "Median, not mean: a long right tail makes the mean about three times larger."
+      - "Parcels that were returned to the carrier are excluded."
+    version: 1
+
+  - id: locker_utilisation
+    name: Locker utilisation
+    description: Occupied compartment-days divided by in-service compartment-days.
+    owner: Network Operations
+    grain: compartment-day (local calendar day)
+    unit: ratio
+    synonyms: [utilisation, utilization, locker utilization, occupancy, compartment utilisation]
+    kind: template
+    template:
+      params:
+        - {name: from_date, type: date}
+        - {name: to_date, type: date}
+        - {name: as_of, type: date}
+      from_sql: >-
+        (SELECT cal.date AS day FROM calendar cal
+          WHERE cal.date >= :from_date AND cal.date < :to_date AND cal.date < :as_of) d
+        JOIN lockers l ON l.installed_on <= d.day
+          AND (l.decommissioned_on IS NULL OR l.decommissioned_on > d.day)
+        JOIN sites s ON s.site_id = l.site_id
+        JOIN compartments comp ON comp.locker_id = l.locker_id
+    # The local start and end day of each parcel are computed once per parcel in the derived table
+    # `o`, not once per (day, compartment) pair. Measured on 380k synthetic parcels this was 5 to 10
+    # times faster than computing them inside the pair predicate.
+    expression: >-
+      CAST(sum(CASE WHEN EXISTS (
+        SELECT 1 FROM (
+          SELECT p.compartment_id AS cid,
+            CAST(timezone('Europe/Dublin', timezone('UTC', p.deposited_at)) AS DATE) AS first_day,
+            CAST(timezone('Europe/Dublin', timezone('UTC', coalesce(p.collected_at, p.returned_at))) AS DATE) AS last_day
+          FROM parcels p
+        ) o
+        WHERE o.cid = comp.compartment_id AND o.first_day <= d.day
+          AND (o.last_day IS NULL OR o.last_day >= d.day)
+      ) THEN 1 ELSE 0 END) AS DOUBLE) / nullif(count(*), 0)
+    filters: [exclude_test_sites]
+    time_dimension: occupancy_day
+    time_mode: params
+    dimensions: [site_type, region, compartment_size]
+    caveats:
+      - "A compartment is in service on a day when its locker is installed and not decommissioned on or before that day, at a non-test site."
+      - "A compartment is occupied on a day if any parcel was inside it at any time that day. Redeliveries count, because they take up space."
+      - "A parcel that is neither collected nor returned counts as occupying the compartment up to the as-of date."
+      - "Days on or after the as-of date are not measured. Large ranges are slower than a quarter or a month."
+    version: 1
+
+  - id: lockers_in_service
+    name: Lockers in service
+    description: Number of lockers installed and not decommissioned on the last local day of the period.
+    owner: Network Operations
+    grain: locker (point in time)
+    unit: count
+    synonyms: [lockers in service, in service lockers, installed lockers, operating lockers]
+    kind: simple
+    base: locker_inventory
+    expression: "count(*)"
+    filters:
+      - exclude_test_sites
+      - name: in_service_on_period_end
+        predicate: "l.installed_on <= :period_end AND (l.decommissioned_on IS NULL OR l.decommissioned_on > :period_end)"
+        reason: "A locker is in service on a day if it was installed on or before it and not decommissioned on or before it."
+    time_dimension: null
+    time_mode: snapshot
+    dimensions: [site_type, region]
+    caveats:
+      - "Point in time: evaluated on the last local day of the range (to minus one day). With no range it is the day before the as-of date."
+      - "Time grain is not supported. Ask for each period separately."
+    version: 1
+
+  - id: lockers_with_deposits
+    name: Lockers with deposits
+    description: Number of distinct lockers that received at least one original delivery in the period.
+    owner: Network Operations
+    grain: locker (period)
+    unit: count
+    synonyms: [lockers with deposits, lockers with a deposit, lockers that received parcels, used lockers]
+    kind: simple
+    base: parcels
+    expression: "count(DISTINCT comp.locker_id)"
+    filters: [exclude_test_sites, original_deliveries_only]
+    time_dimension: local_deposit_date
+    time_mode: range
+    dimensions: [site_type, region, carrier, parcel_size, compartment_size]
+    caveats:
+      - "Counted per row of the result: summing over carriers or sizes counts a locker more than once."
+      - "Redeliveries do not make a locker count."
+    version: 1
+
+# Words that mean more than one metric. The resolver flags them and the loop asks which one is meant.
+# `aliases` are extra spellings; `*` stands for zero to three other words.
+ambiguity:
+  - term: active lockers
+    aliases: ["active locker", "locker * active"]
+    question: "Active lockers can mean lockers in service (installed and not decommissioned) or lockers that received at least one parcel. Which one do you mean?"
+    options:
+      - {metric_id: lockers_in_service, label: "Lockers in service (installed, not decommissioned)"}
+      - {metric_id: lockers_with_deposits, label: "Lockers with deposits (at least one parcel deposited)"}
+  - term: busy
+    aliases: [busier, busiest, how busy]
+    question: "Busy can mean how full the compartments were (utilisation) or how many parcels were deposited. Which one do you mean?"
+    options:
+      - {metric_id: locker_utilisation, label: "Locker utilisation (occupied share of compartment-days)"}
+      - {metric_id: parcels_deposited, label: "Parcels deposited (count)"}
+  - term: usage
+    aliases: []
+    question: "Usage can mean locker utilisation or the number of parcels deposited. Which one do you mean?"
+    options:
+      - {metric_id: locker_utilisation, label: "Locker utilisation (occupied share of compartment-days)"}
+      - {metric_id: parcels_deposited, label: "Parcels deposited (count)"}
+  - term: performance
+    aliases: []
+    question: "Performance can mean the pickup rate or the return-to-carrier rate. Which one do you mean?"
+    options:
+      - {metric_id: pickup_rate, label: "Pickup rate (share of resolved parcels picked up)"}
+      - {metric_id: return_rate, label: "Return-to-carrier rate (share of resolved parcels returned)"}
+  - term: volume
+    aliases: []
+    question: "Volume can mean parcels deposited or parcels collected. Which one do you mean?"
+    options:
+      - {metric_id: parcels_deposited, label: "Parcels deposited (count)"}
+      - {metric_id: parcels_collected, label: "Parcels collected (count)"}

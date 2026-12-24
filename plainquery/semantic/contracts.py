@@ -33,7 +33,7 @@ Grain = Literal["day", "month", "quarter", "none"]
 class TimeRange(BaseModel):
     """Half-open range of LOCAL deposit dates: from <= d < to. JSON keys are `from` and `to`."""
 
-    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+    model_config = ConfigDict(extra="forbid", populate_by_name=True, serialize_by_alias=True)
 
     from_: date = Field(alias="from")
     to: date
@@ -174,7 +174,7 @@ class TermResolution(BaseModel):
 class TimeHint(BaseModel):
     """A relative time phrase resolved against AS_OF, never against now()."""
 
-    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+    model_config = ConfigDict(extra="forbid", populate_by_name=True, serialize_by_alias=True)
 
     phrase: str
     from_: date = Field(alias="from")
