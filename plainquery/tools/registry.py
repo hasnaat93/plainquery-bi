@@ -8,6 +8,7 @@ from typing import Any, Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from plainquery.config import Profile
 from plainquery.semantic.contracts import ResolveResult
 from plainquery.tools.results import ResultStore
 
@@ -103,9 +104,9 @@ def tool_specs(arm: str = "governed") -> list[ToolSpec]:
     ]
 
 
-def build_toolbox(arm: Arm = "governed") -> ToolBox:
+def build_toolbox(arm: Arm = "governed", profile: Profile | None = None) -> ToolBox:
     """Fresh ToolBox for one run. arm governed: all six tools. baseline and baseline_defs:
     describe_schema and run_sql only (the same toolbox; the arms differ in the prompt)."""
     from plainquery.tools.impl import DefaultToolBox
 
-    return DefaultToolBox(arm)
+    return DefaultToolBox(arm) if profile is None else DefaultToolBox(arm, profile=profile)

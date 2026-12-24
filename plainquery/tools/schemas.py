@@ -85,7 +85,6 @@ class QueryOutput(StrictModel):
     result_id: str
     sql: str
     columns: list[ColumnInfo]
-    rows: list[list[JsonValue]]
     row_count: int
     rows_shown: int
     truncated: bool
@@ -93,6 +92,7 @@ class QueryOutput(StrictModel):
     notes: list[str] = Field(default_factory=list)
     limit_note: str | None = None
     elapsed_ms: float = 0.0
+    rows: list[list[JsonValue]]  # last on purpose: a length cut then removes only row tail
 
 
 class ToolErrorBody(StrictModel):
