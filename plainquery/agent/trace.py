@@ -16,7 +16,8 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from plainquery.agent.schemas import ChartSpec, ClaimRef, FinalOutput, Option
-from plainquery.semantic.contracts import ResolveResult
+from plainquery.engine import ColumnInfo, JsonValue
+from plainquery.semantic.contracts import MetricRef, ResolveResult
 
 TRACE_SCHEMA_VERSION = 1
 VOLATILE_KEYS = frozenset({"elapsed_ms"})
@@ -151,6 +152,22 @@ class ReplayStepResult(BaseModel):
     final: FinalOutput | None = None
 
 
+class ResultView(BaseModel):
+    """A stored result as the UI needs it to draw a chart, the SQL and a table (at most 200 rows)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    result_id: str
+    sql: str
+    columns: list[ColumnInfo]
+    rows: list[list[JsonValue]]
+    row_count: int
+    truncated: bool
+    metric_ref: MetricRef | None = None
+    unit_by_column: dict[str, str] = Field(default_factory=dict)
+    notes: list[str] = Field(default_factory=list)
+
+
 class ReplayResult(BaseModel):
     """POST /api/runs/{id}/replay response body core."""
 
@@ -160,4 +177,5 @@ class ReplayResult(BaseModel):
     steps: list[ReplayStepResult]
     outcome: Outcome
     diverged: bool
+    results: list[ResultView] = Field(default_factory=list)  # every stored result of the replay run
     prompt_stale: bool  # recorded prompt_hash != current prompt_hash(arm)

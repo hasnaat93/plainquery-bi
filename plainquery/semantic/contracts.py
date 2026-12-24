@@ -8,6 +8,15 @@ Output column naming contract for compiled queries (the compiler, tools, UI and 
     in Europe/Dublin local dates), placed FIRST;
   * the metric value is the LAST column, named by the metric id (e.g. `pickup_rate`);
   * rows are ordered by `period` then dimensions unless order_by says otherwise.
+
+Time rule (one spelling only): time bucketing is expressed ONLY through time_range.grain. `day`,
+`month` and `quarter` are NOT dimension ids and metrics.yaml must not list them in `dimensions`.
+"Pickup rate by site type over two quarters" is
+    MetricQuery(metric_id="pickup_rate", dimensions=["site_type"],
+                time_range={from: 2026-04-01, to: 2026-10-01, grain: "quarter"})
+and returns columns [period, site_type, pickup_rate]. Grain buckets are LOCAL (Europe/Dublin) dates;
+`to` is exclusive; with grain none the range only filters and no `period` column appears.
+Dimensions are categorical attributes only (site_type, region, carrier, parcel_size, ...).
 """
 
 from __future__ import annotations

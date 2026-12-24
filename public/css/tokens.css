@@ -1,0 +1,16 @@
+/* Design tokens from plan section 5. Contrast ratios are stated in the plan. */
+:root {
+  --ink: #14202b;
+  --steel: #3f4f5c;
+  --page: #eef1f3;
+  --panel: #ffffff;
+  --line: #c9d1d8;
+  --accept: #0b6b57;
+  --reject: #b3261e;
+  --tape: #f2b705;
+  --series-1: #1f5a8a;
+  --series-2: #c2570c;
+  --series-3: #0b6b57;
+  --font-ui: system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
+}

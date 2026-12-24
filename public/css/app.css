@@ -1,0 +1,6 @@
+/* Stub shell styles by the lead; the UI shell order owns this file. */
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font-family: var(--font-ui); font-variant-numeric: tabular-nums; }
+.topbar { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: baseline; padding: .75rem 1rem; border-bottom: 1px solid var(--line); background: var(--panel); }
+main { padding: 1rem; }
+footer { padding: 1rem; color: var(--steel); font-size: .875rem; }
