@@ -170,3 +170,21 @@ def test_ac19_the_app_runs_from_a_copy_without_the_excluded_files(tmp_path: Path
     assert out["run"][0] == 200 and out["run"][1] > 0
     assert out["replay"] == [200, False]
     assert out["evals"] == 200
+
+
+def test_the_hosted_site_sends_the_security_headers_the_browser_test_runs_under() -> None:
+    cfg = json.loads((config.ROOT / "vercel.json").read_text(encoding="utf-8"))
+    rules = [r for r in cfg["headers"] if r["source"] == "/(.*)"]
+    assert len(rules) == 1, "one rule for every path"
+    sent = {h["key"]: h["value"] for h in rules[0]["headers"]}
+    assert sent["X-Content-Type-Options"] == "nosniff"
+    assert sent["X-Frame-Options"] == "DENY"
+    assert sent["Referrer-Policy"] == "no-referrer"
+    smoke = (config.ROOT / "tests" / "browser" / "smoke.mjs").read_text(encoding="utf-8")
+    found = re.search(r'^export const CSP = "([^"]+)";$', smoke, re.MULTILINE)
+    assert found, 'tests/browser/smoke.mjs must export the policy as `export const CSP = "...";`'
+    assert sent["Content-Security-Policy"] == found.group(1), "the site and the browser test differ"
+    policy = sent["Content-Security-Policy"]
+    for directive in ("default-src 'none'", "script-src 'self'", "frame-ancestors 'none'"):
+        assert directive in policy
+    assert "unsafe-inline" not in policy and "unsafe-eval" not in policy
