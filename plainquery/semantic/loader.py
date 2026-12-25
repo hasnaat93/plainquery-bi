@@ -148,6 +148,20 @@ def definition_hash(m: MetricDef, model: SemanticModel | None = None) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
+def additive_over(metric_id: str, unit: str | None = None) -> bool | frozenset[str]:
+    """How a governed result may be added up: True (any rows), False (never) or the set of grouping
+    names it may be summed over ("time" stands for a period column). A metric that does not say
+    adds up when it is a count. Unknown ids follow the unit alone."""
+    try:
+        m = semantic().metric(metric_id)
+    except KeyError:
+        return unit == "count"
+    a = m.additive
+    if a is None:
+        return m.unit == "count"
+    return frozenset(a) if isinstance(a, list) else a
+
+
 def metric_ref(m: MetricDef, *, model: SemanticModel | None = None) -> MetricRef:
     model = model or semantic()
     return MetricRef(

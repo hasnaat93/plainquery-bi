@@ -217,7 +217,6 @@ def numbers() -> ResultStore:
         (agg("count", "r"), "3"),
         (agg("count", "k"), "4"),
         (agg("max", "r"), "75.0%"),
-        (agg("mean", "r"), "50.0%"),
         (agg("argmax", "v", "k"), "b"),  # tie between b and d: first row
         (agg("argmin", "v", "k"), "a"),
     ],
@@ -441,9 +440,9 @@ def test_ac11_year_or_quarter_not_in_the_question_is_unbound(
 
 
 def test_ac11_year_may_come_from_definitions_or_result_labels() -> None:
-    store = make_store([("period", "DATE"), ("quarter", "VARCHAR")], [["2024-01-01", "Q4"]])
+    store = make_store([("period", "DATE"), ("n", "BIGINT")], [["2024-01-01", 4]])
     q = "How did it go?"
-    assert codes(verify_final(answer("In 2024 and Q4."), store, VerifyContext(question=q))) == []
+    assert codes(verify_final(answer("In 2024."), store, VerifyContext(question=q))) == []
     res = verify_final(
         answer("Since 2025 only."),
         make_store([("v", "BIGINT")], [[1]]),
@@ -477,17 +476,17 @@ def test_ac11_a_cell_claim_does_not_back_a_comparison(pickup: ResultStore) -> No
 
 
 @pytest.mark.parametrize(
-    "ref",
+    ("word", "ref"),
     [
-        {"agg": agg("argmin", "pickup_rate", "site_type")},
-        {"agg": agg("argmax", "pickup_rate", "site_type")},
-        {"delta": delta(3, 1)},
+        ("lower", {"agg": agg("argmin", "pickup_rate", "site_type")}),
+        ("higher", {"agg": agg("argmax", "pickup_rate", "site_type")}),
+        ("lower", {"delta": delta(3, 1)}),  # campus in Q3 minus campus in Q2: below zero
     ],
 )
 def test_ac11_argmax_argmin_or_delta_back_a_comparison(
-    pickup: ResultStore, ref: dict[str, Any]
+    pickup: ResultStore, word: str, ref: dict[str, Any]
 ) -> None:
-    res = run(answer("Campus was lower, {c1}.", [claim("c1", **ref)]), pickup)
+    res = run(answer(f"It was {word}, {{c1}}.", [claim("c1", **ref)]), pickup)
     assert res.ok, res.issues
 
 

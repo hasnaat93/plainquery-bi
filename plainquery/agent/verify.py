@@ -17,9 +17,15 @@ How the text is checked:
      (agg, delta) are computed here, never by the model.
   3. Values are formatted by unit (see format_value).
   4. The text with the placeholders cut out is scanned: remaining digit runs, number words and
-     year or quarter labels that are not in the question, the trusted definition texts or a result
-     label are rejected, and so is any superlative or comparative word that no argmax, argmin or
-     delta claim backs.
+     year or quarter labels that are not in the question, the trusted definition texts or a trusted
+     result label are rejected.
+  4b. Every ranking or direction word (lowest, most, rose, fell, higher, ahead, ...) needs a claim of
+     the right kind in its own sentence: lowest an argmin, highest an argmax, rose a delta above 0,
+     fell a delta below 0. A result label typed by hand in such a sentence must be the label of a
+     claim in it.
+  4c. sum and mean are refused over ratios and hours, and sum over a result grouped by something
+     the metric is not additive over (semantic/metrics.yaml `additive`). Aggregates over a result
+     that the query limit cut are refused.
   5. A chart, when drawn, must name a stored result and existing columns.
 Only `answer` finals are verified. Clarify and decline carry no result numbers.
 """
@@ -39,6 +45,7 @@ from plainquery.agent.trace import VerifiedClaim
 from plainquery.config import MAX_FINAL_TEXT_CHARS
 from plainquery.engine import JsonValue
 from plainquery.errors import ToolInputError
+from plainquery.semantic.loader import additive_over
 from plainquery.tools.results import ResultStore, StoredResult
 
 
@@ -78,9 +85,21 @@ _NUMBER_WORDS = _words(
     "hundred hundreds thousand thousands million millions billion billions dozen dozens "
     "percent half halves third thirds fifth fifths tenth tenths "
     "double doubled doubles doubling triple tripled triples tripling twice thrice single "
-    "couple pair"
+    "couple pair fourth fourths sixth sixths seventh sevenths eighth eighths ninth ninths "
+    "eleventh twelfth twentieth hundredth thousandth halve halved halving quadruple quadruples "
+    "quadrupled quadrupling quintuple quintupled once majority minority nearly almost none several"
 )
 _NUMBER_WORD_RE = re.compile(r"\b(" + "|".join(_NUMBER_WORDS) + r")\b")
+_FOLD_RE = re.compile(
+    r"\b((?:two|three|four|five|six|seven|eight|nine|ten|twelve|twenty|thirty|forty|fifty|hundred|"
+    r"thousand|million|many|multi)[- ]?fold)\b"
+)
+# Roman numerals of two or more letters (a lone I or V is a pronoun or a letter). Checked case
+# sensitively, after NFKC folding turns the single-character forms into letters.
+_ROMAN_RE = re.compile(
+    r"(?<![A-Za-z0-9])(?=[IVXLCDM]{2,}(?![A-Za-z0-9]))M{0,3}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})"
+    r"(?:IX|IV|V?I{0,3})(?![A-Za-z0-9])"
+)
 _FRACTION_QUARTER_RE = re.compile(r"\b(?:a|one|three) quarters? of\b|\bquarters of\b")
 # Phrases that contain a number word but state no number. Keep this list small.
 ALLOWED_PHRASES = (
@@ -90,15 +109,41 @@ ALLOWED_PHRASES = (
     "a single query",
 )
 
-_COMPARATIVE_WORDS = _words(
-    "lowest highest most least more less higher lower increase increased increases increasing "
-    "decrease decreased decreases decreasing grew grow grows grown growth fell fall falls fallen "
-    "falling rose rise rises risen rising dropped drop drops declined improved worsened worse "
-    "worst better best largest smallest biggest bigger larger smaller fewer fewest greater "
-    "greatest top bottom than"
-)
-_COMPARATIVE_RE = re.compile(r"\b(" + "|".join(_COMPARATIVE_WORDS) + r")\b")
-# Wording that contains a comparative word but compares nothing.
+# Ranking and direction words, by what must back them in the same sentence.
+#   min, max      an argmin or an argmax claim (a min or max claim when no entity is named)
+#   up, down      a delta claim above or below zero (a minus b)
+#   higher, lower a delta claim of that sign, or an argmax or an argmin claim
+#   any           an argmax, argmin or delta claim (the direction depends on the metric)
+_RANK_CLASSES: dict[str, list[str]] = {
+    "min": _words("lowest least fewest smallest bottom"),
+    "max": _words("highest most largest biggest greatest top"),
+    "up": _words(
+        "increase increased increases increasing grew grow grows grown growth rose rise rises "
+        "risen rising"
+    ),
+    "down": _words(
+        "decrease decreased decreases decreasing fell fall falls fallen falling dropped drop drops "
+        "declined decline declines declining"
+    ),
+    "higher": _words("higher more larger bigger greater"),
+    "lower": _words("lower less smaller fewer"),
+    "any": _words(
+        "best worst better worse improved worsened than strongest weakest leads leading leader "
+        "trails trailing ahead behind ranks ranked ranking first second"
+    ),
+}
+_RANK_CLASS_OF = {w: cls for cls, words in _RANK_CLASSES.items() for w in words}
+_RANK_RE = re.compile(r"\b(" + "|".join(sorted(_RANK_CLASS_OF, key=len, reverse=True)) + r")\b")
+_RANK_NEEDS = {
+    "min": "an argmin claim (or a min claim when no entity is named)",
+    "max": "an argmax claim (or a max claim when no entity is named)",
+    "up": "a delta claim greater than 0 (a minus b, with a the later or larger value)",
+    "down": "a delta claim less than 0 (a minus b, with a the later or smaller value)",
+    "higher": "a delta claim greater than 0, or an argmax claim",
+    "lower": "a delta claim less than 0, or an argmin claim",
+    "any": "an argmax, argmin or delta claim",
+}
+# Wording that contains a ranking word but ranks nothing.
 _NOT_COMPARATIVE = ("most recent", "rather than")
 
 _PLACEHOLDER_RE = re.compile(r"\{([^{}\s]*)\}")
@@ -183,6 +228,32 @@ def _cell(ref: CellRef, store: ResultStore, who: str) -> tuple[float | int, str 
     return value, r.unit_by_column.get(ref.column)
 
 
+def _check_addable(r: StoredResult, ref: AggRef, unit: str | None, who: str) -> None:
+    """sum and mean are refused where the figure would be wrong: over a ratio or hours column, and
+    a sum over groups that can share a member (distinct lockers by carrier, a snapshot by month)."""
+    if ref.fn not in ("sum", "mean"):
+        return
+    own = "ask for the overall value as its own run_metric call (without the dimension), or cite one cell"
+    if unit in ("ratio", "hours"):
+        raise _RefError(
+            "bad_ref",
+            f"{who}: {ref.fn} of {ref.column!r}, a {unit} column, is not a valid figure; {own}",
+        )
+    if ref.fn != "sum" or r.metric_ref is None or ref.column != r.metric_ref.id or len(r.rows) < 2:
+        return
+    rule = additive_over(r.metric_ref.id, unit)
+    if rule is True:
+        return
+    groups = [c.name for c in r.columns if c.name not in r.unit_by_column]
+    needed = {"time" if g == "period" else g for g in groups}
+    if rule is False or not needed <= rule:
+        raise _RefError(
+            "bad_ref",
+            f"{who}: {ref.column!r} cannot be added across {', '.join(groups)}, because the same "
+            f"member can be in more than one group; {own}",
+        )
+
+
 def _agg(ref: AggRef, store: ResultStore, who: str) -> str:
     r = _result(store, ref.result_id, who)
     values = _column_values(r, ref.column, who)
@@ -192,6 +263,7 @@ def _agg(ref: AggRef, store: ResultStore, who: str) -> str:
             f"{who}: result {ref.result_id} is truncated, so {ref.fn} over it would be wrong",
         )
     unit = r.unit_by_column.get(ref.column)
+    _check_addable(r, ref, unit, who)
     if ref.fn == "count":
         return format_value(sum(v is not None for v in values), "count")
     present = [v for v in values if v is not None]
@@ -230,14 +302,19 @@ def _agg(ref: AggRef, store: ResultStore, who: str) -> str:
     return format_value(result, unit)
 
 
-def _delta(ref: DeltaRef, store: ResultStore, who: str) -> str:
+def _delta(ref: DeltaRef, store: ResultStore, who: str) -> tuple[str, float]:
     a, ua = _cell(ref.a, store, who)
     b, ub = _cell(ref.b, store, who)
     if ua != ub:
         raise _RefError("bad_ref", f"{who}: the two cells have different units ({ua} and {ub})")
     if ref.mode == "pct" and b == 0:
         raise _RefError("bad_ref", f"{who}: percent change from a zero base")
-    return format_delta(a - b, ua, ref.mode, b)
+    change = a - b if ref.mode == "abs" or b > 0 else b - a
+    return format_delta(a - b, ua, ref.mode, b), float((change > 0) - (change < 0))
+
+
+def _row_labels(r: StoredResult, row: int) -> set[str]:
+    return {v.lower() for v in r.rows[row] if isinstance(v, str)}
 
 
 @dataclass
@@ -246,6 +323,8 @@ class _Resolved:
     value_text: str
     label: str
     kind: str  # cell | max | min | sum | mean | count | argmax | argmin | delta
+    sign: float = 0.0  # delta claims: the sign of the change, -1, 0 or 1
+    entities: frozenset[str] = frozenset()  # lower-case labels the claim is about
 
 
 def _resolve_claim(claim: Claim, store: ResultStore) -> _Resolved:
@@ -253,16 +332,28 @@ def _resolve_claim(claim: Claim, store: ResultStore) -> _Resolved:
     ref = claim.ref
     if ref.cell is not None:
         value, unit = _cell(ref.cell, store, who)
+        labels = _row_labels(store.get(ref.cell.result_id), ref.cell.row)
         return _Resolved(
-            claim, format_value(value, unit), f"row {ref.cell.row + 1}, {ref.cell.column}", "cell"
+            claim,
+            format_value(value, unit),
+            f"row {ref.cell.row + 1}, {ref.cell.column}",
+            "cell",
+            entities=frozenset(labels),
         )
     if ref.agg is not None:
+        text = _agg(ref.agg, store, who)
+        named = frozenset({text.lower()}) if ref.agg.fn in ("argmax", "argmin") else frozenset()
         return _Resolved(
-            claim, _agg(ref.agg, store, who), f"{ref.agg.fn} of {ref.agg.column}", ref.agg.fn
+            claim, text, f"{ref.agg.fn} of {ref.agg.column}", ref.agg.fn, entities=named
         )
     assert ref.delta is not None
+    text, sign = _delta(ref.delta, store, who)
+    d = ref.delta
+    labels = _row_labels(store.get(d.a.result_id), d.a.row) | _row_labels(
+        store.get(d.b.result_id), d.b.row
+    )
     return _Resolved(
-        claim, _delta(ref.delta, store, who), f"delta of {ref.delta.a.column}", "delta"
+        claim, text, f"delta of {d.a.column}", "delta", sign=sign, entities=frozenset(labels)
     )
 
 
@@ -294,19 +385,53 @@ def _clean(text: str) -> str:
     return "".join(ch for ch in folded if unicodedata.category(ch) != "Cf")
 
 
+_DATE_TYPES = ("DATE", "TIMESTAMP", "TIME")
+
+
+def _trusted_cells(r: StoredResult) -> list[str]:
+    """String cells a year or quarter label may be found in. A governed result's dimension columns
+    (site type, region, carrier, period) are trusted. In run_sql results only date and time
+    columns are: any other text column may hold free text such as a fault note."""
+    out: list[str] = []
+    for i, c in enumerate(r.columns):
+        trusted = c.type.upper().startswith(_DATE_TYPES) or (
+            r.metric_ref is not None and c.name not in r.unit_by_column
+        )
+        if trusted:
+            out.extend(v for v in (row[i] for row in r.rows) if isinstance(v, str))
+    return out
+
+
 def _haystack(context: VerifyContext, store: ResultStore) -> str:
-    """Text a year or quarter label may be found in: the question, trusted definition texts and
-    result labels (column names and string cells)."""
+    """Text a year or quarter label may be found in: the question, trusted definition texts, column
+    names and the trusted cells of the results."""
     parts = [context.question, *context.texts]
     for rid in store.ids():
         r = store.get(rid)
         parts.extend(c.name for c in r.columns)
-        for row in r.rows:
-            parts.extend(v for v in row if isinstance(v, str))
+        parts.extend(_trusted_cells(r))
     return _clean("\n".join(parts))
 
 
-def _scan_text(residual: str, haystack: str, comparison_backed: bool) -> list[VerifyIssue]:
+def _entity_names(store: ResultStore) -> set[str]:
+    """Labels of governed results (site types, regions, carriers, sizes), lower case. A label typed
+    by hand next to a ranking word must come from a claim."""
+    names: set[str] = set()
+    for rid in store.ids():
+        r = store.get(rid)
+        if r.metric_ref is None:
+            continue
+        for i, c in enumerate(r.columns):
+            if c.name in r.unit_by_column or c.type.upper().startswith(_DATE_TYPES):
+                continue
+            for row in r.rows:
+                v = row[i]
+                if isinstance(v, str) and 3 <= len(v) <= 40 and not any(ch.isdigit() for ch in v):
+                    names.add(v.lower())
+    return names
+
+
+def _scan_text(residual: str, haystack: str) -> list[VerifyIssue]:
     issues: list[VerifyIssue] = []
     seen: set[tuple[str, str]] = set()
 
@@ -349,15 +474,91 @@ def _scan_text(residual: str, haystack: str, comparison_backed: bool) -> list[Ve
     if _FRACTION_QUARTER_RE.search(low):
         add("unbound_number_word", "quarter used as a fraction; write numbers as placeholders")
 
-    if not comparison_backed:
-        cmp_text = low
+    for m in _FOLD_RE.finditer(low):
+        add("unbound_number_word", f"number word {m.group(1)!r}; write numbers as placeholders")
+    for m in _ROMAN_RE.finditer(text):
+        add("unbound_number_word", f"roman numeral {m.group(0)!r}; write numbers as placeholders")
+    return issues
+
+
+def _sentences(text: str) -> list[tuple[str, list[str]]]:
+    """Split the answer text into sentences. Each is its plain words (placeholders cut out) and the
+    ids of the placeholders in it."""
+    out: list[tuple[str, list[str]]] = []
+    plain: list[str] = []
+    ids: list[str] = []
+    pos = 0
+    for m in re.finditer(r"\{[^{}\s]*\}|[.!?;\n]+", text):
+        plain.append(text[pos : m.start()])
+        pos = m.end()
+        if m.group(0).startswith("{"):
+            plain.append(" ")
+            ids.append(m.group(0)[1:-1])
+        else:
+            out.append((" ".join(plain), ids))
+            plain, ids = [], []
+    plain.append(text[pos:])
+    out.append((" ".join(plain), ids))
+    return out
+
+
+def _word_backed(word: str, claims: list[_Resolved]) -> str | None:
+    """None when a claim of the right kind and sign backs `word`, else what is missing."""
+    cls = _RANK_CLASS_OF[word]
+    kinds = {c.kind for c in claims}
+    pos = any(c.kind == "delta" and c.sign > 0 for c in claims)
+    neg = any(c.kind == "delta" and c.sign < 0 for c in claims)
+    ok = {
+        "min": bool(kinds & {"argmin", "min"}),
+        "max": bool(kinds & {"argmax", "max"}),
+        "up": pos,
+        "down": neg,
+        "higher": pos or "argmax" in kinds,
+        "lower": neg or "argmin" in kinds,
+        "any": bool(kinds & {"argmax", "argmin", "delta"}),
+    }[cls]
+    if ok:
+        return None
+    found = [
+        f"{c.claim.id} is {c.kind}" + (f" ({c.value_text})" if c.kind == "delta" else "")
+        for c in claims
+        if c.kind in ("argmax", "argmin", "delta")
+    ]
+    seen = f"; the claims here are: {', '.join(found)}" if found else "; there is none"
+    return f"{word!r} needs {_RANK_NEEDS[cls]} in the same sentence{seen}"
+
+
+def _check_rankings(
+    text: str, resolved: dict[str, _Resolved], entity_names: set[str]
+) -> list[VerifyIssue]:
+    issues: list[VerifyIssue] = []
+    for plain, ids in _sentences(_clean(text)):
+        low = plain.lower()
         for phrase in _NOT_COMPARATIVE:
-            cmp_text = cmp_text.replace(phrase, " ")
-        for m in _COMPARATIVE_RE.finditer(cmp_text):
-            add(
-                "unbacked_comparison",
-                f"comparative or superlative word {m.group(1)!r} needs an argmax, argmin or delta claim",
-            )
+            low = low.replace(phrase, " ")
+        words = list(dict.fromkeys(m.group(1) for m in _RANK_RE.finditer(low)))
+        if not words:
+            continue
+        claims = [resolved[i] for i in ids if i in resolved]
+        missing = [d for w in words if (d := _word_backed(w, claims))]
+        issues.extend(VerifyIssue(code="unbacked_comparison", detail=d) for d in missing)
+        if missing:
+            continue
+        allowed = set().union(*(c.entities for c in claims)) if claims else set()
+        for name in sorted(entity_names):
+            if (
+                re.search(rf"(?<![a-z0-9]){re.escape(name)}(?![a-z0-9])", low)
+                and name not in allowed
+            ):
+                issues.append(
+                    VerifyIssue(
+                        code="unbacked_comparison",
+                        detail=(
+                            f"{name!r} is typed in a sentence that says {words[0]!r}; name it with "
+                            "an argmax or argmin claim, or a cell of that row, in the same sentence"
+                        ),
+                    )
+                )
     return issues
 
 
@@ -447,8 +648,8 @@ def verify_final(final: FinalOutput, store: ResultStore, context: VerifyContext)
     residual = _PLACEHOLDER_RE.sub(" ", final.text)
 
     # (4) scan what the model wrote itself.
-    backed = any(r.kind in ("argmax", "argmin", "delta") for r in resolved.values())
-    issues.extend(_scan_text(residual, _haystack(context, store), backed))
+    issues.extend(_scan_text(residual, _haystack(context, store)))
+    issues.extend(_check_rankings(final.text, resolved, _entity_names(store)))
 
     # (6) chart.
     issues.extend(_check_chart(final, store))

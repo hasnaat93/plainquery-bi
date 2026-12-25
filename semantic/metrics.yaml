@@ -1,6 +1,10 @@
 # Governed metrics for the Larkbox parcel-locker dataset (synthetic).
 # The business definitions are in docs/brief.md. This file is their one executable form.
 #
+# `additive` says which result rows may be added up by the claim checker: true for any rows, false for
+# none (ratios, medians), or the dimensions a result may be grouped by and still be summed (a snapshot
+# or a distinct count is only additive across groups that cannot share a member).
+#
 # Parameters inside SQL fragments are written :name and are bound at compile time as typed literal
 # nodes (never pasted as text). Allowed names: as_of, from_date, to_date, period_end.
 #   as_of       the as-of date below
@@ -99,6 +103,7 @@ metrics:
     time_dimension: local_deposit_date
     time_mode: range
     dimensions: [site_type, region, carrier, parcel_size, compartment_size]
+    additive: true
     caveats:
       - "Redeliveries are counted once, at the original deposit."
       - "Test sites are excluded."
@@ -123,6 +128,7 @@ metrics:
     time_dimension: local_deposit_date
     time_mode: range
     dimensions: [site_type, region, carrier, parcel_size, compartment_size]
+    additive: true
     caveats:
       - "Counted on the deposit date, not on the date of collection."
       - "Parcels still inside their hold window are included if already collected."
@@ -147,6 +153,7 @@ metrics:
     time_dimension: local_deposit_date
     time_mode: range
     dimensions: [site_type, region, carrier, parcel_size, compartment_size]
+    additive: false
     caveats:
       - "Parcels whose hold window has not ended by the as-of date are excluded, so the latest weeks have fewer parcels."
       - "Redeliveries are counted once, at the original deposit."
@@ -172,6 +179,7 @@ metrics:
     time_dimension: local_deposit_date
     time_mode: range
     dimensions: [site_type, region, carrier, parcel_size, compartment_size]
+    additive: false
     caveats:
       - "Parcels whose hold window has not ended by the as-of date are excluded."
       - "A return can be recorded after the as-of date for a parcel that expired just before it."
@@ -196,6 +204,7 @@ metrics:
     time_dimension: local_deposit_date
     time_mode: range
     dimensions: [site_type, region, carrier, parcel_size, compartment_size]
+    additive: false
     caveats:
       - "Median, not mean: a long right tail makes the mean about three times larger."
       - "Parcels that were returned to the carrier are excluded."
@@ -244,6 +253,7 @@ metrics:
     time_dimension: occupancy_day
     time_mode: params
     dimensions: [site_type, region, compartment_size]
+    additive: false
     caveats:
       - "A compartment is in service on a day when its locker is installed and not decommissioned on or before that day, at a non-test site."
       - "A compartment is occupied on a day if any parcel was inside it at any time that day. Redeliveries count, because they take up space."
@@ -269,6 +279,7 @@ metrics:
     time_dimension: null
     time_mode: snapshot
     dimensions: [site_type, region]
+    additive: [site_type, region]
     caveats:
       - "Point in time: evaluated on the last local day of the range (to minus one day). With no range it is the day before the as-of date."
       - "Time grain is not supported. Ask for each period separately."
@@ -288,6 +299,7 @@ metrics:
     time_dimension: local_deposit_date
     time_mode: range
     dimensions: [site_type, region, carrier, parcel_size, compartment_size]
+    additive: [site_type, region]
     caveats:
       - "Counted per row of the result: summing over carriers or sizes counts a locker more than once."
       - "Redeliveries do not make a locker count."

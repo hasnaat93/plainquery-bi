@@ -204,6 +204,24 @@ def _check_parameters(model: SemanticModel) -> list[LintIssue]:
 # ---- structure ----------------------------------------------------------------------------------
 
 
+def _check_additive(m: MetricDef, where: str) -> list[LintIssue]:
+    a = m.additive
+    if a is True and m.unit != "count":
+        return [_err("bad_additive", where, f"a {m.unit} cannot be additive over any rows")]
+    if isinstance(a, list):
+        known = {*m.dimensions, "time"}
+        return [
+            _err(
+                "bad_additive",
+                where,
+                f"additive names {name!r}, which is not a dimension or 'time'",
+            )
+            for name in a
+            if name not in known
+        ]
+    return []
+
+
 def _check_structure(model: SemanticModel) -> list[LintIssue]:
     issues: list[LintIssue] = []
     seen: set[str] = set()
@@ -225,6 +243,7 @@ def _check_structure(model: SemanticModel) -> list[LintIssue]:
             names = []  # reported as dangling_reference
         if len(set(names)) != len(names):
             issues.append(_err("duplicate_filter", where, "a filter is listed twice"))
+        issues += _check_additive(m, where)
         for dim in m.dimensions:
             if dim in TIME_WORDS:
                 issues.append(

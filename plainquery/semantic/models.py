@@ -94,6 +94,11 @@ class MetricDef(BaseModel):
     dimensions: list[str] = Field(default_factory=list)
     caveats: list[str] = Field(default_factory=list)
     version: int = 1
+    # Which result rows may be added up. true: any rows. false: never. A list: only results that
+    # are grouped by these dimension ids (and "time" for a period column) and nothing else.
+    # Not set: counts add up, ratios and hours do not. It describes how a result may be used, not
+    # what the metric returns, so it stays out of the definition hash.
+    additive: bool | list[str] | None = Field(default=None, exclude=True)
 
     @field_validator("id")
     @classmethod
