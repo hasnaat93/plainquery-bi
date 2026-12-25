@@ -183,7 +183,7 @@ Every score above was produced with the claim checker (`plainquery/agent/verify.
 
 `python -m evals.recheck_results` rechecks the published files without a model call. What it shows today:
 
-- **The stricter checker cannot be run on the stored answers.** The result files keep per case the SQL that ran, the outcome kind and the score, not the final answer text or its claims (0 of the 22 answers in the two files have text stored). So how many of the 22 answers the stricter checker would have rejected is unknown. The scores themselves do not depend on the prose: the scorer compares the stored result set with the gold, not the words of the answer.
+- **The stricter checker cannot be run on the stored answers.** The result files keep per case the SQL that ran, the outcome kind and the score, not the final answer text or its claims (0 of the 22 answers in the two files have text stored). So how many of the 22 answers the stricter checker would have rejected is unknown. The scorer does not read the words of an answer: it compares a stored result set with the gold. But it chooses which result to score from the final answer's claims, and a stricter checker can send an answer back for repair or withhold it, so whether the scores would be the same under the stricter checker is unknown.
 - **No stored query was cut by the limit.** All 27 stored SQL texts were run again on the hosted data. The largest result has 8 rows. None returned the limit of 200 rows, so none of the scored results was a cut one.
 - The three recorded runs (R1 to R3) replay against the stricter checker with every tool result matching the recording, and the prompt hash stayed 7b9e703c7bddc69e (the system prompt and the tool specs were not changed).
 

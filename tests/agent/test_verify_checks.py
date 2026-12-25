@@ -312,6 +312,26 @@ def test_ordinary_words_that_look_like_numbers_pass(q3: ResultStore, phrase: str
     assert res.ok, res.issues
 
 
+def test_a_roman_looking_label_from_a_trusted_result_is_not_a_number() -> None:
+    store = store_of(
+        [("size", "VARCHAR"), ("parcels_deposited", "BIGINT")],
+        [["XL", 3]],
+        metric="parcels_deposited",
+        units={"parcels_deposited": "count"},
+    )
+    ok = answer("Size XL had {c1}.", [cell_claim("c1", "r1", 0, "parcels_deposited")])
+    assert verify(ok, store, question="How many?").ok
+    bad = answer("Size XII had {c1}.", [cell_claim("c1", "r1", 0, "parcels_deposited")])
+    assert codes(verify(bad, store, question="How many?")) == ["unbound_number_word"]
+
+
+def test_the_phrase_counted_once_from_the_metric_caveats_is_allowed(q3: ResultStore) -> None:
+    final = answer(
+        "Redeliveries are counted once: {c1}.", [cell_claim("c1", "r1", 0, "pickup_rate")]
+    )
+    assert verify(final, q3).ok
+
+
 @pytest.mark.parametrize(
     "word",
     ["weakest", "strongest", "leads", "trails", "ahead", "behind", "ranks", "leader"],

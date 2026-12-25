@@ -60,6 +60,7 @@ def recheck() -> dict[str, Any]:
                 }
             )
         arms[arm] = {"file": path.name, "prompt_hash": data["prompt_hash"], "cases": cases}
+    queries = sum(len(c["queries"]) for a in arms.values() for c in a["cases"])
     answers = [c for a in arms.values() for c in a["cases"] if c["outcome_kind"] == "answer"]
     cut = [
         (arm, c["case_id"])
@@ -70,6 +71,7 @@ def recheck() -> dict[str, Any]:
     ]
     return {
         "what": "recheck of the published model-eval files; scores are never changed",
+        "stored_queries": queries,
         "answers_in_files": len(answers),
         "answers_with_final_text_stored": sum(c["final_answer_stored"] for c in answers),
         "stricter_checker_rerun_on_answers": False,
@@ -93,7 +95,8 @@ def main() -> int:
     if "--json" in sys.argv[1:]:
         print(json.dumps(report, indent=2))
     print(
-        f"answers in files: {report['answers_in_files']}, with final text stored: "
+        f"stored queries rerun: {report['stored_queries']}; answers in files: "
+        f"{report['answers_in_files']}, with final text stored: "
         f"{report['answers_with_final_text_stored']}; queries cut by the limit: "
         f"{report['queries_cut_by_the_limit'] or 'none'} (largest result "
         f"{report['largest_row_count_of_any_stored_query']} rows)"

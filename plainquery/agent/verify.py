@@ -107,6 +107,7 @@ ALLOWED_PHRASES = (
     "a single site",
     "a single metric",
     "a single query",
+    "counted once",  # the wording of two metric caveats
 )
 
 # Ranking and direction words, by what must back them in the same sentence.
@@ -477,7 +478,11 @@ def _scan_text(residual: str, haystack: str) -> list[VerifyIssue]:
     for m in _FOLD_RE.finditer(low):
         add("unbound_number_word", f"number word {m.group(1)!r}; write numbers as placeholders")
     for m in _ROMAN_RE.finditer(text):
-        add("unbound_number_word", f"roman numeral {m.group(0)!r}; write numbers as placeholders")
+        token = m.group(
+            0
+        )  # a label such as a size code in the question or a result is not a number
+        if not re.search(rf"(?<![A-Za-z0-9]){token}(?![A-Za-z0-9])", haystack):
+            add("unbound_number_word", f"roman numeral {token!r}; write numbers as placeholders")
     return issues
 
 
