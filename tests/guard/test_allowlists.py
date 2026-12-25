@@ -473,7 +473,7 @@ def test_ac07_tables_field_lists_base_tables_only() -> None:
 
 # --- (c) functions ---------------------------------------------------------------------------
 
-# The plan's list (3.5 step 5) with one sample call for each.
+# The documented list, with one sample call for each.
 PLAN_FUNCTIONS = {
     "count": "SELECT count(*) FROM parcels",
     "sum": "SELECT sum(pickup_attempts) FROM parcels",

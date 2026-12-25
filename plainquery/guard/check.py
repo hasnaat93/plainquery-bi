@@ -1,13 +1,13 @@
-"""The guard. OWNER: guard order (wave 1). Plan section 3.5 is the specification.
+"""The guard.
 
-Contract (other orders import exactly this):
+Contract:
     check_sql(sql, profile=LIVE, policy=None) -> GuardResult
 
 Never raises for bad SQL: every problem becomes a Reason. All reasons are collected.
 `normalized_sql` is the sqlglot re-render (duckdb dialect, comments dropped, LIMIT applied)
 and is the only text the engine executes.
 
-Order of work (plan 3.5, with the staging the review asked for):
+Stages:
   1 input   2 parse   3 statement gate   4 canonical form (render, parse again; the tree that is
   checked is the tree of text DuckDB could run)   5 structure: node, function, table, name, join
   and size checks that need no schema   6 qualification with the schema (unknown, ambiguous and

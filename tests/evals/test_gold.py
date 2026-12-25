@@ -1,4 +1,4 @@
-"""The gold set (evals/gold.yaml, plan section 6): shape, independence and coverage.
+"""The gold set (evals/gold.yaml): shape, independence and coverage.
 
 Which numbers the gold produces is checked by tests/evals/test_deterministic.py (compiler vs gold,
 ground truth, trap validity). This file checks the set itself, without running the full eval.
@@ -118,7 +118,7 @@ def test_the_scenario_question_is_a_single_metric_or_trend_case() -> None:
 
 
 def test_the_recorded_run_questions_are_gold_cases() -> None:
-    """R2 and R3 of plan section 4 ask these exact questions."""
+    """Recordings r2 and r3 ask these exact questions."""
     questions = {c.question: c for c in cases()}
     assert questions["How many lockers were active last month?"].expect == "clarify"
     assert questions["What was the revenue per locker last quarter?"].expect == "decline"

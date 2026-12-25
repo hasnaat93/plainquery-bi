@@ -1,4 +1,4 @@
-"""AC6: the guard accepts exactly one SELECT-family statement. Plan section 6, Unit/guard.
+"""AC6: the guard accepts exactly one SELECT-family statement.
 
 The corpus (evals/guard_corpus.yaml) holds the expected ok flag and the expected reason codes of
 every entry. Reason codes are compared as sets. Benign entries also run on raw DuckDB, using the

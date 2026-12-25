@@ -1,4 +1,4 @@
-"""DuckDB access. OWNER: engine order (wave 1). Plan section 3.6 "Engine" is the specification.
+"""DuckDB access.
 
 There is exactly ONE path to the database: `execute_guarded`. The compiler, run_sql, the MCP
 server and the live API all call it. `Database.run` is the low level half and takes text that the

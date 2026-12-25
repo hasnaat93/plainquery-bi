@@ -1,6 +1,6 @@
 /**
  * doorbank.js: the signature element. A bank of locker doors in three sizes (S, M, L) is the
- * header mark and the guard verdict indicator (plan section 5).
+ * header mark and the guard verdict indicator.
  *
  * Exports
  *   doorNumber(statementHash)                       'a3f9c1d2' -> 'A-07' (stable, derived from the hash)

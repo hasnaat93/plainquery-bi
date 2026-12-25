@@ -1,4 +1,4 @@
-"""Local stdio MCP server over the same tool functions the agent loop uses (plan 3.6 "MCP server").
+"""Local stdio MCP server over the same tool functions the agent loop uses.
 
 Tools: list_metrics, describe_metric, query_metric (the run_metric tool), validate_sql (guard only,
 nothing is executed) and run_sql. Resources: semantic://metrics (the YAML text) and

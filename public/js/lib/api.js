@@ -1,4 +1,4 @@
-// Thin fetch wrapper around /api. Contract by the lead; shapes are in plainquery/api_models.py.
+// Thin fetch wrapper around /api. Shapes are in plainquery/api_models.py.
 // Resolves with parsed JSON; on an error body {error:{code,message,detail}} rejects with ApiFailure.
 export class ApiFailure extends Error {
   constructor(status, error) {

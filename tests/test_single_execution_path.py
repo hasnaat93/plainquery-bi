@@ -1,4 +1,4 @@
-"""Plan 3.1: there is exactly one path to the database. Only engine.py and data/ may touch DuckDB.
+"""There is exactly one path to the database. Only engine.py and data/ may touch DuckDB.
 
 The DuckDB version string is covered too: outside those two places `duckdb.__version__` and any
 `import duckdb` are forbidden, so versions have to come from importlib.metadata.

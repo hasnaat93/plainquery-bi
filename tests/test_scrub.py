@@ -205,7 +205,7 @@ def test_generic_and_short_names_are_not_used(monkeypatch: pytest.MonkeyPatch) -
 def test_real_machine_identifiers_are_flagged_without_being_stored() -> None:
     names = machine_identifiers()
     if not names:
-        pytest.skip("this machine has no user name specific enough to scan for")
+        pytest.skip("this environment has no user name specific enough to scan for")
     name = sorted(names)[0]
     assert _patterns(scan_text(f"leaked: {name}")) == {"machine_user_name"}
     assert name not in Path(scrub.__file__).read_text(encoding="utf-8").lower()

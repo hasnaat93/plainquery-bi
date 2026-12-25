@@ -1,4 +1,4 @@
-"""The Claude Code configuration files and the PostToolUse lint hook (plan 3.7, section 8 row 5).
+"""The Claude Code configuration files and the PostToolUse lint hook.
 
 The hook is run as a real subprocess with PostToolUse-shaped JSON on stdin. A temporary project root
 holds a copy of the package, `semantic/` and the gold file, so a deliberately broken copy of

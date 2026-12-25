@@ -1,10 +1,10 @@
-"""Test doubles for the agent loop. Stable API: later orders import these.
+"""Test doubles for the agent loop. Shared by the agent tests.
 
 ScriptedDriver(steps)  a Driver that returns the given decisions in order and records every request.
 FakeToolBox(...)       a ToolBox with canned results, a real ResultStore, configurable errors, a
                        settable resolver result and per-arm tool names. It never touches a database.
 Builders               call, step, claim, answer, clarify, decline, plain_resolve, ambiguous_resolve,
-                       pickup_by_site_type (an R1-shaped canned result).
+                       pickup_by_site_type (a canned pickup-rate result).
 """
 
 from __future__ import annotations
@@ -177,7 +177,7 @@ class CannedResult:
 
 
 def pickup_by_site_type() -> CannedResult:
-    """Two quarters x four site types, R1-shaped: columns period, site_type, pickup_rate (ratio).
+    """Two quarters x four site types, pickup-rate shaped: columns period, site_type, pickup_rate (ratio).
     Row order: Q2 rows 0-3, Q3 rows 4-7 (transit, supermarket, campus, residential). Campus is
     lowest in Q3."""
     q2, q3 = "2026-04-01", "2026-07-01"
@@ -405,7 +405,7 @@ class FakeToolBox:
         return self.resolver.model_dump(mode="json", by_alias=True)
 
 
-# ---- the R1 scenario ----------------------------------------------------------------------------
+# ---- the pickup-rate scenario ----------------------------------------------------------------------------
 R1_QUESTION = (
     "Which site type had the lowest pickup rate in Q3 2026, and how does that compare with Q2?"
 )
@@ -414,7 +414,7 @@ R1_RENDERED = "In Q3 2026 campus had the lowest pickup rate at 73.1%, a change o
 
 
 def r1_final() -> FinalOutput:
-    """The accepted answer to R1 over pickup_by_site_type() stored as result r1."""
+    """The accepted answer to the pickup-rate question over pickup_by_site_type() stored as result r1."""
     return answer(
         R1_TEXT,
         [

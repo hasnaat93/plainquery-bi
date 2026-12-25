@@ -1,5 +1,5 @@
 /**
- * charts.js: hand-built SVG bar and line charts. No library. Plan section 5.
+ * charts.js: hand-built SVG bar and line charts. No library.
  *
  * Exports
  *   barChart(container, { title, categories, series, unit })   horizontal grouped bars -> { destroy }

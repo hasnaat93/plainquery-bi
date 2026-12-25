@@ -1,4 +1,4 @@
-"""The model's output contract. FROZEN by the lead (plan 3.6 "Final output contract").
+"""The model's output contract.
 
 Every step the model (any driver) returns a StepDecision-shaped object:
     {note, tool_calls: [{name, input_json}], final}

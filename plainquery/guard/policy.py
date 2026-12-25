@@ -1,7 +1,7 @@
-"""Allow-lists for the guard. OWNER: guard order (wave 1).
+"""Allow-lists for the guard.
 
 Contract: `default_policy()` builds a `GuardPolicy` from semantic/schema.yaml (via
-plainquery.data.schema) plus the node and function lists of plan 3.5. Tests pass a custom
+plainquery.data.schema) plus the node and function lists below. Tests pass a custom
 policy or schema to check_sql, so nothing here may read global state other than schema_doc().
 
 Everything is default-deny. A sqlglot node class is allowed only if it is named in
@@ -266,7 +266,7 @@ class GuardPolicy:
     allowed_node_classes: frozenset[str] = field(default_factory=frozenset)  # sqlglot class names
     allowed_functions: frozenset[str] = field(default_factory=frozenset)  # lower-cased
     function_deny_reasons: dict[str, str] = field(default_factory=dict)  # name -> ReasonCode value
-    # Added by the guard order (all optional, keyword use only).
+    # Optional, keyword use only.
     function_class_names: dict[str, str] = field(default_factory=dict)  # allowed class -> name
     function_deny_prefixes: dict[str, str] = field(default_factory=dict)  # prefix -> ReasonCode
     denied_class_names: dict[str, str] = field(default_factory=dict)  # denied class -> name

@@ -1,4 +1,4 @@
-"""LIMIT injection and clamping, re-rendering. OWNER: guard order (wave 1)."""
+"""LIMIT injection and clamping, re-rendering."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""The real toolbox on the hosted database: plan 3.6 "Agent tools", AC7, AC12 and AC16 inputs.
+"""The real toolbox on the hosted database: AC7, AC12 and AC16 inputs.
 
 Every test builds its own DefaultToolBox (a fresh ResultStore and call counter) over the process-wide
 hosted Database.

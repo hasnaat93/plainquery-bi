@@ -1,7 +1,7 @@
 """Deterministic eval, no model, runs in CI: `python -m evals.run_deterministic [-k <case id>]`.
 
 Writes evals/results/deterministic.json (DeterministicResults) and exits non-zero on any failure.
-Plan section 6 "Deterministic eval". Five checks:
+Five checks:
 
 1. Guard corpus: every entry of evals/guard_corpus.yaml gets its expected verdict and reason codes.
 2. Compiler vs gold: for each gold case with a `metric_query`, the compiled query and the

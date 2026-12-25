@@ -1,4 +1,4 @@
-"""Hosted API (FastAPI). Plan 3.6 "Hosted API" and AC19.
+"""Hosted API (FastAPI), AC19.
 
 Routes (all under /api; no static files here, `public/` is served by the platform CDN):
   GET /api/health  GET /api/catalog  POST /api/guard  POST /api/compile  POST /api/run

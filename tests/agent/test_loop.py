@@ -43,7 +43,7 @@ from tests.agent.scripted import (
 
 @pytest.fixture(autouse=True)
 def _definitions_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Arm baseline_defs reads evals/baseline_definitions.md, which another order writes."""
+    """Arm baseline_defs reads evals/baseline_definitions.md, which is not part of the unit under test."""
     f = tmp_path / "baseline_definitions.md"
     f.write_text("Pickup rate is the share of resolved parcels collected.\n", encoding="utf-8")
     monkeypatch.setattr("plainquery.agent.prompts.BASELINE_DEFINITIONS_MD", f)

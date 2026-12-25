@@ -1,11 +1,11 @@
 """The agent loop with the REAL toolbox (compile, guard, engine, verify) and a scripted model.
 
-Wave 1 tested the loop against FakeToolBox only. These tests run the same loop over the hosted
+Other tests use FakeToolBox. These tests run the same loop over the hosted
 database: claims are verified against a real result, the ambiguity gate runs on the real resolver
 output, and a recording replays through real tools (AC16) and reports a changed tool result as
 `diverged`.
 
-Expected values are read from the stored result, never copied from the canned R1 fixture: real rows
+Expected values are read from the stored result, never copied from the canned pickup-rate fixture: real rows
 are ordered by period and then site type, which is not the canned order.
 """
 
@@ -49,7 +49,7 @@ def row_of(result: StoredResult, period: str, site_type: str) -> int:
 
 
 def r1_final_step(store: ResultStore) -> StepDecision:
-    """The R1 answer, with row numbers taken from the live result."""
+    """The pickup-rate answer, with row numbers taken from the live result."""
     r = store.get("r1")
     q3, q2 = row_of(r, Q3, "campus"), row_of(r, Q2, "campus")
     final = answer(
@@ -96,7 +96,7 @@ def run_r1() -> tuple[AgentRun, DefaultToolBox, ScriptedDriver]:
     return run_agent(R1_QUESTION, driver=drv, toolbox=tb), tb, drv
 
 
-# ---- R1: an answer whose claims are checked against a real result -------------------------------
+# ---- pickup rate: an answer whose claims are checked against a real result ------
 def test_r1_answer_is_verified_against_the_real_result() -> None:
     run, tb, _ = run_r1()
     t = run.trace

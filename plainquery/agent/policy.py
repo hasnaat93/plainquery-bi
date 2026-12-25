@@ -1,4 +1,4 @@
-"""Gates between the model and the world. Plan 3.6 "Ambiguity and policy gate" is the specification.
+"""Gates between the model and the world (ambiguity and policy).
 Pure functions over RunState; no I/O.
 
 The gates do not depend on which tools the model called: the loop runs the term resolver itself

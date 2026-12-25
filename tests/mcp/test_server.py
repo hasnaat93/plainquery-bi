@@ -1,4 +1,4 @@
-"""AC18: the stdio MCP server lists the tools and resources of plan 3.6, rejects invalid input, and
+"""AC18: the stdio MCP server lists the tools and resources, rejects invalid input, and
 returns the same results as the in-process tools. A real MCP client connects, both in memory and to
 a real subprocess over stdio.
 

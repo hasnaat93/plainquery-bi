@@ -1,5 +1,5 @@
 /*
- * Design tokens, plan section 5. Colour values are fixed by the plan.
+ * Design tokens.
  * Contrast (computed by tests/browser/harness.mjs from these values, WCAG 2.x):
  * text pairs must reach 4.5:1, chart marks 3:1. Hairlines (--line) are decoration only.
  */

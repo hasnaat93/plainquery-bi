@@ -201,7 +201,7 @@ def test_ac07d_compiled_query_result_holds_no_pseudonymous_value(
 def test_ac07d_recordings_hold_no_pseudonymous_value(pseudonyms: frozenset[str]) -> None:
     files = sorted(config.RECORDINGS_DIR.glob("*.json")) if config.RECORDINGS_DIR.is_dir() else []
     if not files:
-        pytest.skip("recordings/ has no recordings yet (another order writes them)")
+        pytest.skip("recordings/ has no recordings yet ")
     for f in files:
         text = f.read_text(encoding="utf-8")
         assert "rcp_" not in text, f.name

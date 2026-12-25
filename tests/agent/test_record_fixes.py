@@ -1,4 +1,4 @@
-"""`plainquery record`: the run ledger, the scrub gate and the spend ledger (plan 4, AC17, AC23).
+"""`plainquery record`: the run ledger, the scrub gate and the spend ledger (AC17, AC23).
 
 The model is a scripted driver and the tools are canned, so nothing here makes a model call. Fixes
 made after a real recording went wrong are added to the end of this file with the recording that

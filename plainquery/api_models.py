@@ -1,4 +1,4 @@
-"""HTTP request and response bodies of the hosted API. FROZEN by the lead (UI and API orders share it).
+"""HTTP request and response bodies of the hosted API. The UI and the API share these shapes.
 
 Errors are always `{"error": {"code", "message", "detail"?}}` (ApiError). Statuses: 200 ok;
 400 malformed body; 413 body over 8 KB; 422 guard_rejected or semantic_error (detail.reasons holds
@@ -107,7 +107,7 @@ class CatalogResponse(Api):
     dimensions: list[DimensionInfo]
     schema_: DescribeSchemaOutput = Field(alias="schema")
     examples: list[ExampleQuery]  # first one is the scenario query the Query screen runs on load
-    guard_samples: list[GuardSample]  # 9: 4 accepted, 5 rejected (plan section 5)
+    guard_samples: list[GuardSample]  # 9: 4 accepted, 5 rejected
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
 
 

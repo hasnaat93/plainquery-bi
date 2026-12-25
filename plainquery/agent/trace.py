@@ -1,4 +1,4 @@
-"""Run trace: the record of one agent run. FROZEN by the lead.
+"""Run trace: the record of one agent run.
 
 A recording (recordings/run-r1.json) is a Trace written by this repo's own loop through a real
 model driver. Never hand-write or edit one. The replay driver feeds the recorded StepRecord

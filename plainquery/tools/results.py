@@ -1,6 +1,5 @@
 """Server-side result store. Full result sets (<= 1000 rows) stay here under a result_id; the model
 sees at most 50 rows or 6000 characters. Claims in a final answer reference cells in this store.
-FROZEN by the lead (implemented; extend only additively).
 """
 
 from __future__ import annotations

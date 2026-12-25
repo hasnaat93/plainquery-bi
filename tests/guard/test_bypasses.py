@@ -1,4 +1,4 @@
-"""The review's bypasses, reproduced first (plan 3.5 steps 4 to 7, WORKER_RULES verified facts).
+"""The review's bypasses, reproduced first .
 
 Each test has two halves. The first half pins the fact about sqlglot or DuckDB that makes the
 bypass possible, so a library upgrade that changes it shows up here. The second half is the

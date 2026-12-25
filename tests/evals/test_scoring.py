@@ -1,4 +1,4 @@
-"""Unit cases for every rule of evals/scoring.py (plan section 6, Scoring)."""
+"""Unit cases for every rule of evals/scoring.py."""
 
 from __future__ import annotations
 

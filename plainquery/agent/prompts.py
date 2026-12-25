@@ -1,4 +1,4 @@
-"""Prompts. Plan 3.6 "System prompt outline" is the specification: role and company, the as-of date,
+"""Prompts: role and company, the as-of date,
 rules in priority order, untrusted tool data, the placeholder rule, JSON-only output, tool specs and
 a 3-line final contract. The baseline arms use the same prompt minus rules 1 and 2 and minus the
 metric tools, and say "write DuckDB SQL over the schema". Arm baseline_defs appends

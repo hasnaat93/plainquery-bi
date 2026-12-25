@@ -1,9 +1,9 @@
-"""Command line entry point (`plainquery <command>`). FROZEN dispatcher by the lead.
+"""Command line entry point (`plainquery <command>`).
 
 Each command lives in plainquery/commands/<name>.py and exposes
     add_parser(sub: argparse._SubParsersAction) -> None   # defines flags
     run(args: argparse.Namespace) -> int                  # exit code
-so orders own separate files. Commands are imported lazily (the hosted path never loads this).
+so each command is its own file. The hosted path never loads this module.
 """
 
 from __future__ import annotations
@@ -13,15 +13,15 @@ import importlib
 import sys
 from collections.abc import Sequence
 
-# command name -> module. Owner order in the comment.
+# command name -> module.
 COMMANDS: dict[str, str] = {
-    "data": "plainquery.commands.data",  # data build [--full] [--out DIR] | data check   (data order)
-    "lint": "plainquery.commands.lint",  # lint   (semantic-core order)
+    "data": "plainquery.commands.data",  # data build [--full] [--out DIR] | data check
+    "lint": "plainquery.commands.lint",  # lint
     "serve": "plainquery.commands.serve",  # serve [--port] local UI + API   (API order)
-    "ask": "plainquery.commands.ask",  # ask "<question>" --driver ...   (eval-runner order)
-    "record": "plainquery.commands.record",  # record r1|r2|r3   (recordings order)
-    "eval": "plainquery.commands.eval",  # eval det | eval model --arm ...   (eval-runner order)
-    "readme-facts": "plainquery.commands.readme_facts",  # readme-facts [--site]   (eval-runner order)
+    "ask": "plainquery.commands.ask",  # ask "<question>" --driver ...
+    "record": "plainquery.commands.record",  # record r1|r2|r3
+    "eval": "plainquery.commands.eval",  # eval det | eval model --arm ...
+    "readme-facts": "plainquery.commands.readme_facts",  # readme-facts [--site]
 }
 
 

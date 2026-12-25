@@ -68,7 +68,7 @@ EVAL = Profile("eval", max_rows=1000, timeout_s=8.0)
 PROFILES: dict[str, Profile] = {p.name: p for p in (LIVE, AGENT, EVAL)}
 TIMEOUT_GRACE_S = 0.5  # AC10: interrupt within timeout + this
 
-# Agent loop (plan 3.6 "Loop limits").
+# Agent loop limits.
 MAX_STEPS = 8
 MAX_WALL_S = 90.0
 MAX_TOOL_CALLS_PER_STEP = 4

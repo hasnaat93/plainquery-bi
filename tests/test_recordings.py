@@ -1,7 +1,7 @@
-"""AC23: the three recordings (R1 to R3) are real traces of this repo's loop, with their provenance.
+"""AC23: the three recordings (r1 to r3) are real traces of this repo's loop, with their provenance.
 
 Every assertion reads the committed files. The only thing hard-coded is the outcome kind each
-question is expected to end in (plan section 4), and that kind is also checked against what the
+question is expected to end in, and that kind is also checked against what the
 recording shows happened. The replay test re-executes every tool call against the hosted data.
 """
 

@@ -1,4 +1,4 @@
-"""Typed formats for evals: gold cases, guard corpus, model-eval results, spend. FROZEN by the lead.
+"""Typed formats for evals: gold cases, guard corpus, model-eval results, spend.
 Lives in the package (not evals/) so the hosted API and readme-facts can read results without the
 evals folder (Vercel excludes evals/**).
 """
@@ -37,7 +37,7 @@ FailureType = Literal[
 
 
 class GoldCase(BaseModel):
-    """One case of evals/gold.yaml (27 cases, plan section 6)."""
+    """One case of evals/gold.yaml (27 cases)."""
 
     model_config = ConfigDict(extra="forbid")
 

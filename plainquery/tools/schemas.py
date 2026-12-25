@@ -1,4 +1,4 @@
-"""Tool input and output models (pydantic, strict, extra=forbid). FROZEN by the lead.
+"""Tool input and output models (pydantic, strict, extra=forbid).
 
 The same models back the agent loop, the MCP server and the API, so a tool has one definition.
 """

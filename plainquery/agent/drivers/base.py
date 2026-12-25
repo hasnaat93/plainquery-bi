@@ -1,9 +1,9 @@
-"""Model driver interface and transcript types. FROZEN by the lead.
+"""Model driver interface and transcript types.
 
 A driver turns (system prompt, tool specs, transcript) into ONE model decision. The loop owns
 everything else: validation, policy, tool execution, limits, appending results. Drivers must not
 execute tools. Drivers: replay (recorded decisions), anthropic (Messages API), claude-code
-(headless `claude -p`, one call per step). See RULES in the plan for each.
+(headless `claude -p`, one call per step).
 """
 
 from __future__ import annotations

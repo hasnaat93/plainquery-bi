@@ -1,4 +1,4 @@
-"""Example queries and guard samples the hosted catalog offers to the UI (plan section 5).
+"""Example queries and guard samples the hosted catalog offers to the UI.
 
 EXAMPLES: governed queries. The first one is the scenario query, which the Query screen runs on
 load. GUARD_SAMPLES: exactly nine statements, four the guard accepts and five it rejects. A test

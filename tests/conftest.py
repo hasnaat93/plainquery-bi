@@ -1,10 +1,10 @@
-"""Shared fixtures. Owned by the lead; orders may ADD fixtures in their own conftest files.
+"""Shared fixtures. Folder-level conftest files add their own fixtures.
 
 schema          SchemaDoc from semantic/schema.yaml
 ddl_db_path     empty hosted-style database (tables only), session scoped
 tiny_db_path    hosted-style database with a few hand-written rows (tests/fixtures/tiny.py)
 tiny_full_db_path  same with parcels.recipient_hash filled
-hosted_db_path  data/larkbox.duckdb (skips when the data order has not committed it yet)
+hosted_db_path  data/larkbox.duckdb (skips when the file is missing)
 full_db_path    the full build (with recipient_hash), built ONCE and cached under .tmp/ keyed by a
                 hash of plainquery/data/*.py; never regenerate 380k rows per test (RAM is scarce)
 """

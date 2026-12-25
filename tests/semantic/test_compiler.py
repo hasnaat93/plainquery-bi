@@ -58,7 +58,7 @@ def run(db: Path, query: MetricQuery, *, check_shape: bool = True) -> list[tuple
 
 
 ALLOWED_FUNCTIONS = {
-    # aggregates and scalar functions the guard allows (plan 3.5), by sqlglot's spelling
+    # aggregates and scalar functions the guard allows, by sqlglot's spelling
     "count", "sum", "avg", "min", "max", "median", "percentile_cont", "quantile_cont",
     "round", "floor", "ceil", "abs", "coalesce", "nullif", "greatest", "least",
     "date_trunc", "timestamp_trunc", "date_part", "extract", "date_diff", "datediff", "epoch",
@@ -85,7 +85,7 @@ def _depth(node: exp.Expr, level: int = 0) -> int:
 
 
 def assert_guard_shape(sql: str) -> exp.Expr:
-    """A local stand-in for the shape rules of the guard (plan 3.5), applied to the whole query."""
+    """A local stand-in for the shape rules of the guard, applied to the whole query."""
     trees = sqlglot.parse(sql, read="duckdb")
     assert len(trees) == 1 and trees[0] is not None
     tree = trees[0]

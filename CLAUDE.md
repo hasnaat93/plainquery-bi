@@ -1,6 +1,6 @@
 # plainquery: working notes for Claude Code
 
-Portfolio project by Hasnat Ahmed. Governed natural-language analytics over an invented parcel-locker dataset (Larkbox, Northmere). All data is synthetic. A guard checks every SQL string, a semantic layer holds the business definitions, and an agent loop answers questions with numbers bound to result cells. Specification: `docs/plan.md`. Business definitions: `docs/brief.md`. Acceptance criteria: `docs/acceptance.md`.
+Portfolio project by Hasnat Ahmed. Governed natural-language analytics over an invented parcel-locker dataset (Larkbox, Northmere). All data is synthetic. A guard checks every SQL string, a semantic layer holds the business definitions, and an agent loop answers questions with numbers bound to result cells. Design decisions: `docs/design.md`. Business definitions: `docs/brief.md`. Acceptance criteria: `docs/acceptance.md`.
 
 ## Commands
 Run them from the repo root with the project's Python: `.venv/Scripts/python` on Windows, `.venv/bin/python` on macOS and Linux, or prefix with `uv run --no-sync`.
@@ -32,4 +32,4 @@ Model calls cost money. `python -m plainquery.cli record r1|r2|r3`, `python -m p
 - Dependencies are not added casually. `pyproject.toml` keeps runtime dependencies in `[project]` and the drivers and MCP in the `agent` group.
 - Import `anthropic`, `mcp` and the drivers lazily. Only `plainquery/mcp_server.py` imports `mcp`. Neither belongs on the hosted request path (`plainquery/api.py`).
 - DuckDB shares one instance per file in a process and the engine locks its configuration. A test that needs its own `memory_limit` or `threads` copies the fixture file (`tests/engine/helpers.py: copy_db`) and calls `close()` on the `Database`. Use `reset_database_cache()` when a test touches the cached one.
-- Heavy tests (`tests/data`, anything using `full_db_path`) build 380k rows. On a small machine run them one at a time. CI runs them all on Linux, and that run is the Linux check of the data digests (AC1).
+- Heavy tests (`tests/data`, anything using `full_db_path`) build 380k rows. Run them one at a time on a small machine. CI runs them all on Linux, and that run is the Linux check of the data digests (AC1).

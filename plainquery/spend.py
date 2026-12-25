@@ -1,7 +1,7 @@
 """Spend ledger for real model calls (cap: config.SPEND_CAP_USD for the whole project).
 
-Every order that makes a real model call MUST call `record_spend` right after the call(s). The ledger
-is evals/results/spend.json (a SpendLedger). Owned by the lead; implemented.
+Every command that makes a real model call MUST call `record_spend` right after the call(s). The ledger
+is evals/results/spend.json (a SpendLedger).
 """
 
 from __future__ import annotations

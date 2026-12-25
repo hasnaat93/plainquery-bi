@@ -1,4 +1,4 @@
-"""Content digests and the manifest. Plan 3.3 "Generation".
+"""Content digests and the manifest.
 
 Per-table digest = sha256 over rows sorted by primary key rendered as canonical CSV (integers as
 decimal, booleans as true/false, dates as YYYY-MM-DD, timestamps as `YYYY-MM-DD HH:MM:SS`, null as

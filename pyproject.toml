@@ -73,6 +73,6 @@ testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-q"
 markers = [
-    "heavy: builds the full dataset or runs a long query (run through heavy.py on the build machine)",
+    "heavy: builds the full dataset or runs a long query (slow; CI runs them all)",
     "model: needs a real model; never runs in CI",
 ]

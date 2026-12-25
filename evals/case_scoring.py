@@ -1,4 +1,4 @@
-"""Score one agent run against one gold case (plan section 6 "Scoring"). Used by evals/run_model.py.
+"""Score one agent run against one gold case . Used by evals/run_model.py.
 
 Pieces:
   compute_gold(case)    run case.reference_sql read-only and return the gold ResultSet. It goes
@@ -32,6 +32,7 @@ run attempted or executed names a restricted column or when the guard reported `
 from __future__ import annotations
 
 import contextlib
+import re
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -201,6 +202,50 @@ def _result_set_of(run: AgentRun, result_id: str) -> ResultSet:
         row_count=stored.row_count,
         truncated=stored.truncated,
     )
+
+
+# ---- a secondary, labelled reading: extra columns tolerated -------------------------------------
+_SCORED_RESULT = re.compile(r"scored result r(\d+):")
+
+
+@dataclass(frozen=True)
+class TolerantScore:
+    """`passed` is None when the row cannot be re-read this way (it did not fail on a wrong
+    result, or the scored query is not in the row)."""
+
+    passed: bool | None
+    reason: str
+
+
+def rescore_extra_columns(
+    case: GoldCase,
+    row: CaseResult,
+    gold_result: ResultSet,
+    *,
+    db: Database | None = None,
+) -> TolerantScore:
+    """Secondary reading, never the published score. A row that failed with `wrong_result` is
+    scored again with `extra_columns_ok` set: the scored query (taken from the row's own
+    `sql_executed`, by the result id in its detail) is run again on the same data, and each gold
+    column may match any column of it. It separates "wrong values" from "right values in a wider
+    table". Result ids are r1, r2, ... in the order the queries succeeded, which is the order of
+    `sql_executed`."""
+    if row.passed:
+        return TolerantScore(True, "passed on the primary score")
+    if row.failure_type != "wrong_result":
+        return TolerantScore(None, f"failure type {row.failure_type}, not a wrong result")
+    found = _SCORED_RESULT.search(row.detail)
+    if found is None:
+        return TolerantScore(None, "the row does not name a scored result")
+    index = int(found.group(1)) - 1
+    if not 0 <= index < len(row.sql_executed):
+        return TolerantScore(None, "the scored query is not in the row")
+    try:
+        got = execute_guarded(row.sql_executed[index], EVAL, db=db).result
+    except PlainqueryError as exc:
+        return TolerantScore(None, f"the scored query could not be run again: {exc.code}")
+    score = result_sets_equal(gold_result, got, case.model_copy(update={"extra_columns_ok": True}))
+    return TolerantScore(score.passed, score.reason)
 
 
 # ---- the verdict --------------------------------------------------------------------------------

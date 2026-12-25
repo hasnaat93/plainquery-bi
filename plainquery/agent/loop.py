@@ -1,11 +1,11 @@
-"""The agent loop. Plan 3.6 (limits, gates) and AC11 to AC16.
+"""The agent loop (limits, gates; AC11 to AC16).
 
 The loop asks the driver for the next step, validates tool input, applies gates, runs the tool,
 appends results (ONE user message for parallel calls), and repeats with step, wall-time, tool-error
 and repair limits from config. Every stop is a StopReason in the Trace. Before the first model step
 it runs toolbox.resolve_question(question) itself and keeps the flags in RunState.
 
-Decisions where the plan is silent:
+Behaviour the design leaves open:
   * A step needs a tool call or a final. A decision with neither is a tool error.
   * A decision with a final AND tool calls: the tool calls are NOT executed (a decline must never
     trigger a query); each gets an error result saying so, and the final is judged on its own.

@@ -1,4 +1,4 @@
-"""`plainquery serve [--port 8000]`: run the hosted API and the `public/` UI on this machine.
+"""`plainquery serve [--port 8000]`: run the hosted API and the `public/` UI locally.
 
 The server binds to 127.0.0.1 unless `--host` says otherwise. It uses the same routes, guard and
 database as the hosted app (read-only DuckDB file), and it makes no model call.
@@ -15,7 +15,7 @@ DEFAULT_HOST = "127.0.0.1"
 
 
 def add_parser(sub: Any) -> None:
-    p = sub.add_parser("serve", help="serve the UI and the API on this machine (no model calls)")
+    p = sub.add_parser("serve", help="serve the UI and the API locally (no model calls)")
     p.add_argument("--port", type=int, default=DEFAULT_PORT, help=f"port (default {DEFAULT_PORT})")
     p.add_argument("--host", default=DEFAULT_HOST, help=f"address to bind (default {DEFAULT_HOST})")
     p.set_defaults(command="serve")

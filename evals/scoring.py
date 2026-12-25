@@ -1,4 +1,4 @@
-"""Result-set scoring (plan section 6 "Scoring").
+"""Result-set scoring .
 
 Shared by evals/run_deterministic.py (compiler vs gold) and evals/run_model.py (agent vs gold).
 

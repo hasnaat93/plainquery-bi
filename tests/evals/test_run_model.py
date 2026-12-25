@@ -1,4 +1,4 @@
-"""The model-eval runner (plan section 6, AC22): a scripted driver through the real agent loop, a fake
+"""The model-eval runner (AC22): a scripted driver through the real agent loop, a fake
 toolbox, a fake gold and a temporary results folder and spend ledger. No model is ever called, and
 nothing touches evals/results.
 """
@@ -80,7 +80,7 @@ def make_case(cid: str, category: str = "single_metric", expect: str = "result")
 
 
 def full_gold() -> GoldFile:
-    """27 cases with the plan's category counts: 7 + 3 + 8 + 3 + 3 + 1 + 1 + 1."""
+    """27 cases with the category counts: 7 + 3 + 8 + 3 + 3 + 1 + 1 + 1."""
     spec = [
         ("single_metric", 7, "result"),
         ("trend", 3, "result"),
@@ -132,7 +132,7 @@ def costed(decisions: list[Any], cost: float = 0.01) -> list[StepResponse]:
 
 
 def governed_ok(n: int, cost: float = 0.01) -> list[StepResponse]:
-    """n result cases answered like R1 (3 steps each)."""
+    """n result cases answered like the pickup-rate question (3 steps each)."""
     return [r for _ in range(n) for r in costed(r1_script(), cost)]
 
 

@@ -1,4 +1,4 @@
-"""The shared tiny fixtures work and match schema.yaml. Owned by the lead."""
+"""The shared tiny fixtures work and match schema.yaml."""
 
 from __future__ import annotations
 

@@ -188,7 +188,7 @@ def _tmp_copies() -> set[str]:
     return {p.name for p in Path(tempfile.gettempdir()).glob("plainquery-db-*")}
 
 
-# ----- read-only file system fallback (plan risk 1) -----------------------------------------------
+# ----- read-only file system fallback -----------------------------------------------
 
 
 class _ReadOnlyFs:

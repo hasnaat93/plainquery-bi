@@ -2,7 +2,6 @@
 
 make_tiny_db(path, full=False) creates every table from semantic/schema.yaml DDL and inserts a few
 rows. With full=True the parcels table also has recipient_hash filled with 'hash-<parcel_id>'.
-Owned by the lead; extend additively.
 """
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-// Browser checks for the UI shell and shared components (plan section 5, AC20 prerequisites).
+// Browser checks for the UI shell and shared components (AC20 prerequisites).
 //
 //   PLAYWRIGHT_CORE=<path to the playwright-core package folder> [SHOT_DIR=<folder>] node tests/browser/harness.mjs
 //

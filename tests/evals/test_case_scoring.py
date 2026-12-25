@@ -1,4 +1,4 @@
-"""Case scoring (plan section 6 "Scoring"): every outcome kind and every failure type, driven through
+"""Case scoring: every outcome kind and every failure type, driven through
 the real agent loop with a scripted driver and a fake toolbox. No model, no database except the tiny
 fixture used by the gold tests.
 """

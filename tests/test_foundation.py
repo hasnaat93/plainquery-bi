@@ -1,4 +1,4 @@
-"""Foundation checks: contracts import, schema.yaml is consistent, shapes behave. Owned by the lead."""
+"""Foundation checks: contracts import, schema.yaml is consistent, shapes behave."""
 
 from __future__ import annotations
 

@@ -1,8 +1,7 @@
-# Guard corpus (plan 3.5 / 6). Expected ok and reason codes were written by hand from the rules
-# and are compared as sets. After the first run about a dozen entries were corrected, each
-# because my reading of a rule was wrong (not because the guard was bent to fit): column
-# checks do not run after a structure problem, sqlglot types COLUMNS()/unnest/lambda as
-# function nodes, FETCH FIRST is rewritten to LIMIT, and a few arithmetic slips. See the report.
+# Guard corpus. Expected ok and reason codes were written by hand from the rules and are compared
+# as sets. Entries were corrected only where the hand reading was wrong, never to fit the guard:
+# column checks do not run after a structure problem, sqlglot types COLUMNS()/unnest/lambda as
+# function nodes, and FETCH FIRST is rewritten to LIMIT.
 # Run: python -m pytest tests/guard/test_corpus.py
 # needs_full_build: raw DuckDB returns a recipient_hash value for this text on the full test build.
 version: 1

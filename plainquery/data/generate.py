@@ -1,4 +1,4 @@
-"""Synthetic dataset generator. Plan 3.3 is the specification.
+"""Synthetic dataset generator.
 
 Pure Python, `random.Random(f"{seed}/{table}")` per table, only randrange and integer arithmetic;
 demand curves as integer per-mille tables; no float comparison decides any row (Windows and Linux
