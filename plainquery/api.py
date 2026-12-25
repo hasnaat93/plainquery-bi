@@ -71,6 +71,7 @@ from plainquery.recordings import RecordingError, list_recordings, load_recordin
 from plainquery.semantic.compiler import compile_query
 from plainquery.semantic.contracts import DimensionInfo, MetricDetail, MetricQuery
 from plainquery.semantic.loader import describe_metric, semantic
+from plainquery.tools.impl import run_metric_query
 from plainquery.tools.registry import build_toolbox
 from plainquery.tools.schemas import DescribeSchemaOutput
 
@@ -366,8 +367,7 @@ def compile_metric(query: MetricQuery) -> CompileResponse:
 def run(req: RunRequest) -> RunResponse:
     db = _database()
     if req.metric_query is not None:
-        compiled = compile_query(req.metric_query)
-        executed = execute_guarded(compiled.sql, LIVE, db=db)
+        compiled, executed, cut_notes = run_metric_query(req.metric_query, LIVE, db=db)
         response = RunResponse(
             kind="metric",
             sql=executed.guard.normalized_sql or "",
@@ -380,7 +380,7 @@ def run(req: RunRequest) -> RunResponse:
             limit=LIVE.max_rows,
             metric_ref=compiled.metric_ref,
             column_specs=compiled.columns,
-            notes=compiled.notes,
+            notes=[*compiled.notes, *cut_notes],
         )
     else:
         assert req.sql is not None  # RunRequest guarantees exactly one of the two

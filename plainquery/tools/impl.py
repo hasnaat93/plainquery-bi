@@ -34,7 +34,7 @@ from plainquery.errors import (
 )
 from plainquery.semantic import resolver
 from plainquery.semantic.compiler import compile_query
-from plainquery.semantic.contracts import MetricQuery, ResolveResult
+from plainquery.semantic.contracts import CompiledQuery, MetricQuery, ResolveResult
 from plainquery.semantic.loader import describe_metric, list_metric_summaries, semantic
 from plainquery.tools import schemas as s
 from plainquery.tools.registry import (
@@ -64,6 +64,36 @@ _MAX_ISSUES_SHOWN = 6
 def _clip(text: str, limit: int = _MAX_MESSAGE_CHARS) -> str:
     flat = " ".join(text.split())
     return flat if len(flat) <= limit else flat[: limit - 3] + "..."
+
+
+def run_metric_query(
+    query: MetricQuery, profile: Profile, *, db: Database | None = None
+) -> tuple[CompiledQuery, ExecutionResult, list[str]]:
+    """Compile and run one governed query. The compiler's LIMIT is part of the query, so a result
+    with exactly `query.limit` rows may have been cut by it and the engine cannot tell. In that
+    case the same query is run once more with one extra row of limit; if a row comes back the result
+    is marked truncated and a note says so. A probe that fails counts as a cut (never as complete).
+    The returned SQL and rows are those of the first run."""
+    compiled = compile_query(query)
+    executed = execute_guarded(compiled.sql, profile, db=db)
+    notes: list[str] = []
+    result = executed.result
+    if result.row_count == query.limit and not result.truncated:
+        try:
+            probe = execute_guarded(compile_query(query, probe=True).sql, profile, db=db)
+            cut = probe.result.row_count > query.limit or probe.result.truncated
+        except PlainqueryError:
+            cut = True
+        if cut:
+            notes.append(
+                f"The query limit of {query.limit} rows cut this result: more groups exist than "
+                "are shown. Totals over it would be wrong. Narrow the time range or the "
+                "dimensions, or ask for the total as its own run_metric call."
+            )
+            executed = executed.model_copy(
+                update={"result": result.model_copy(update={"truncated": True})}
+            )
+    return compiled, executed, notes
 
 
 def _error(code: str, message: str, reasons: list[dict[str, Any]] | None = None) -> ToolOutcome:
@@ -196,8 +226,7 @@ class DefaultToolBox:
         return ToolOutcome(ok=True, output=out.model_dump(mode="json"))
 
     def _run_metric(self, query: MetricQuery) -> ToolOutcome:
-        compiled = compile_query(query)
-        executed = execute_guarded(compiled.sql, self.profile, db=self._db)
+        compiled, executed, cut_notes = run_metric_query(query, self.profile, db=self._db)
         unit_by_column: dict[str, str] = {
             c.name: c.unit for c in compiled.columns if c.role == "metric" and c.unit
         }
@@ -206,7 +235,7 @@ class DefaultToolBox:
             sql=executed.guard.normalized_sql or compiled.sql,
             metric_ref=compiled.metric_ref,
             unit_by_column=unit_by_column,
-            notes=compiled.notes,
+            notes=[*compiled.notes, *cut_notes],
         )
         return self._query_outcome(stored, executed)
 

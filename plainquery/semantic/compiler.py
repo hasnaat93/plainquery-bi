@@ -246,7 +246,11 @@ def _snapshot_notes(period_end: date) -> str:
     return f"Point in time: evaluated on the last local day of the range, {period_end}."
 
 
-def compile_query(query: MetricQuery, model: SemanticModel | None = None) -> CompiledQuery:
+def compile_query(
+    query: MetricQuery, model: SemanticModel | None = None, *, probe: bool = False
+) -> CompiledQuery:
+    """`probe=True` compiles the same query with one extra row of limit. The caller runs it only to
+    learn whether the limit cut the result; its SQL is never shown as the answer's SQL."""
     model = model or semantic()
     metric = find_metric(query.metric_id, model)
     as_of = model.as_of
@@ -337,7 +341,7 @@ def compile_query(query: MetricQuery, model: SemanticModel | None = None) -> Com
         select = select.order_by(
             *[exp.Ordered(this=exp.column(k), desc=desc) for k, desc in orders], copy=False
         )
-    select = select.limit(query.limit, copy=False)
+    select = select.limit(query.limit + 1 if probe else query.limit, copy=False)
 
     # ---- result description -----------------------------------------------------------------
     columns: list[ColumnSpec] = []
