@@ -477,10 +477,6 @@ class ArmRun:
     skipped: int
     stopped_early: str | None = None
 
-    @property
-    def complete(self) -> bool:
-        return self.results.notes.startswith("complete")
-
 
 def _show(path: Path) -> str:
     try:
