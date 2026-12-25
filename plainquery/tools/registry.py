@@ -1,6 +1,4 @@
-"""Tool registry and the ToolBox the agent loop talks to. Interface FROZEN by the lead;
-implementation is in impl.py (OWNER: tools-integration order, wave 2).
-"""
+"""Tool registry and the ToolBox the agent loop talks to. The implementation is in impl.py."""
 
 from __future__ import annotations
 
