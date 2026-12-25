@@ -7,6 +7,7 @@ the real files that were produced by the real runs and checks them against the p
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 from typing import Any
@@ -279,6 +280,83 @@ def test_ac22_a_driver_without_a_running_total_keeps_the_trace_cost(tmp_path: Pa
     assert load_ledger(paths.spend).entries[0].usd == pytest.approx(0.03)
 
 
+# ---- the secondary reading (extra columns tolerated) --------------------------------------------
+def tolerant_case(**extra: Any) -> Any:
+    from plainquery.eval_models import GoldCase
+
+    return GoldCase.model_validate(
+        {
+            "id": "T",
+            "category": "single_metric",
+            "question": "q",
+            "reference_sql": "SELECT site_type, count(*) AS n FROM sites GROUP BY site_type",
+            **extra,
+        }
+    )
+
+
+def failed_row(
+    sql: list[str], detail: str = "scored result r1: gold has 2 columns, result has 3"
+) -> Any:
+    from plainquery.eval_models import CaseResult
+
+    return CaseResult(
+        case_id="T",
+        category="single_metric",
+        passed=False,
+        failure_type="wrong_result",
+        outcome_kind="answer",
+        stop_reason="answered",
+        sql_executed=sql,
+        detail=detail,
+    )
+
+
+def test_ac22_a_wider_table_with_the_right_values_passes_the_secondary_reading(
+    tiny_db_path: Path, tmp_path: Path
+) -> None:
+    from evals.case_scoring import compute_gold, rescore_extra_columns
+    from plainquery.engine import Database
+    from tests.engine.helpers import copy_db
+
+    db = Database(copy_db(tiny_db_path, tmp_path))
+    try:
+        case = tolerant_case()
+        gold = compute_gold(case, db=db)
+        wider = (
+            "SELECT site_type, count(*) AS n, count(*) * 2 AS twice FROM sites GROUP BY site_type"
+        )
+        wrong = "SELECT site_type, count(*) + 1 AS n, 0 AS z FROM sites GROUP BY site_type"
+        ok = rescore_extra_columns(case, failed_row([wider]), gold, db=db)
+        bad = rescore_extra_columns(case, failed_row([wrong]), gold, db=db)
+        second = rescore_extra_columns(
+            case, failed_row(["SELECT 1 AS x", wider], "scored result r2: x"), gold, db=db
+        )
+    finally:
+        db.close()
+    assert ok.passed is True
+    assert bad.passed is False and "gold column 2" in bad.reason  # wrong values stay wrong
+    assert second.passed is True  # r2 is the second query of the row
+
+
+def test_ac22_the_secondary_reading_only_touches_wrong_results() -> None:
+    from evals.case_scoring import rescore_extra_columns
+    from plainquery.engine import ColumnInfo, ResultSet
+
+    gold = ResultSet(
+        columns=[ColumnInfo(name="x", type="BIGINT")], rows=[[1]], row_count=1, truncated=False
+    )
+    case = tolerant_case()
+    row = failed_row([])
+    assert rescore_extra_columns(case, row, gold).passed is None  # no query in the row
+    assert (
+        rescore_extra_columns(case, row.model_copy(update={"detail": "no id"}), gold).passed is None
+    )
+    clarify = row.model_copy(update={"failure_type": "false_clarify"})
+    assert rescore_extra_columns(case, clarify, gold).passed is None
+    assert rescore_extra_columns(case, row.model_copy(update={"passed": True}), gold).passed is True
+
+
 # ---- the published files ------------------------------------------------------------------------
 RESULTS = config.RESULTS_DIR
 BANNED_WORDS = re.compile(r"\b(wins?|won|beats?|beaten|outperform\w*|prove[sd]?|proof)\b", re.I)
@@ -409,3 +487,55 @@ def test_ac22_the_failed_cases_in_the_readme_match_the_files() -> None:
             if not c.passed:
                 row = f"| {c.case_id} | {c.failure_type} |"
                 assert row in text, f"README does not list failed case {c.case_id} of arm {arm}"
+
+
+def test_ac22_the_secondary_file_agrees_with_the_primary_rows_and_is_labelled() -> None:
+    path = RESULTS / run_model.SECONDARY_NAME
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert data["note"].startswith("Secondary reading, not the published score")
+    files = arm_files()
+    assert set(data["arms"]) == set(files)
+    for arm, (_, r) in files.items():
+        info = data["arms"][arm]
+        assert info["primary_passed"] == sum(1 for c in r.cases if c.passed)
+        assert info["total"] == len(r.cases)
+        by_id = {x["case_id"]: x for x in info["rows"]}
+        for c in r.cases:
+            row = by_id[c.case_id]
+            assert row["primary_passed"] is c.passed
+            if c.passed:
+                assert row["extra_columns_tolerated_passed"] is True
+        assert info["extra_columns_tolerated_passed"] >= info["primary_passed"]
+        text = readme_text()
+        assert f"{info['extra_columns_tolerated_passed']} of {info['total']}" in text
+
+
+def test_ac22_arm_a_scenario_answer_holds_the_gold_values_in_its_two_queries() -> None:
+    """The one case arm A fails on the one-result rule: the two stored queries, run again, together
+    hold exactly the gold (quarter, site type, rate) values."""
+    from evals.case_scoring import compute_gold
+    from plainquery.config import EVAL, db_path
+    from plainquery.engine import execute_guarded
+
+    if not db_path().is_file():
+        pytest.skip("the hosted database file is not built")
+    gold_file = run_model.load_gold(config.GOLD_YAML)
+    case = next(c for c in gold_file.cases if c.id == "G-SCENARIO-PICKUP-Q3-Q2")
+    row = next(c for c in arm_files()["governed"][1].cases if c.case_id == case.id)
+    assert not row.passed and len(row.sql_executed) == 2
+    gold = {(r[1], round(float(r[2]), 9)) for r in compute_gold(case).rows}  # type: ignore[arg-type]  # JSON cell
+    got: set[tuple[Any, float]] = set()
+    for sql in row.sql_executed:
+        for site_type, rate in execute_guarded(sql, EVAL).result.rows:
+            got.add((site_type, round(float(rate), 9)))  # type: ignore[arg-type]  # JSON cell
+    assert got == gold
+
+
+def test_ac24_the_site_summary_files_are_current() -> None:
+    """data/evals_summary.json and public/evals.json equal what `readme-facts --site` writes now."""
+    from plainquery.readme_facts import FactsPaths, build_summary, summary_json
+
+    paths = FactsPaths.default()
+    expected = summary_json(build_summary(paths))
+    for target in (paths.summary_json, paths.public_json):
+        assert target.read_text(encoding="utf-8").replace("\r\n", "\n") == expected, target.name

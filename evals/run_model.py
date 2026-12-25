@@ -1,7 +1,6 @@
 """Model-in-the-loop eval: `python -m evals.run_model --arm governed|baseline|baseline_defs`.
 
-Local only (claude-code driver), never in CI. Plan section 6 "Model-in-the-loop eval", "Arms and
-what each is told", "n and budget". For every selected gold case it runs the real agent loop with a
+Local only (claude-code driver), never in CI. For every selected gold case it runs the real agent loop with a
 fresh toolbox, scores the run against the gold result set (evals/case_scoring.py) and writes the
 whole arm file evals/results/model-<date>-<arm>.json (ArmResults) after EVERY case, so a crash or a
 stop loses nothing. Spend is recorded in evals/results/spend.json after every case.
@@ -26,7 +25,9 @@ import argparse
 import contextlib
 import hashlib
 import json
+import math
 import os
+import random
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -35,6 +36,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
 import yaml
+from pydantic import BaseModel, ConfigDict
 
 from plainquery import config
 from plainquery.eval_models import ArmResults, CaseResult, GoldCase, GoldFile
@@ -49,7 +51,7 @@ if TYPE_CHECKING:
 ARMS: tuple[str, ...] = ("governed", "baseline", "baseline_defs")
 EXPECTED_STEPS: dict[str, int] = {"governed": 4, "baseline": 5, "baseline_defs": 5}
 FALLBACK_COST_PER_STEP = 0.03
-SAFETY_FACTOR = 2  # plan section 6 default; --safety-factor can lower it to 1, never below
+SAFETY_FACTOR = 2  # default; --safety-factor can lower it to 1, never below
 ARM_C_CATEGORIES = frozenset({"trap", "free_sql"})
 MAX_CONSECUTIVE_HARNESS_FAILURES = 3
 EVALS_DIR_ENV = "PLAINQUERY_EVALS_DIR"  # a folder with gold.yaml and results/ (tests, trial runs)
@@ -106,15 +108,29 @@ def load_gold(path: Path) -> GoldFile:
         raise EvalRunError(f"{_show(path)} could not be read: {_one_line(exc)}") from None
 
 
-def arm_cases(gold: GoldFile, arm: str) -> list[GoldCase]:
-    """Every case the arm runs, in gold order. Arm C runs only trap and free_sql cases."""
+def arm_cases(gold: GoldFile, arm: str, plan: SelectionPlan | None = None) -> list[GoldCase]:
+    """Every case the arm runs, in gold order. Arm C runs only trap and free_sql cases. With a
+    selection plan only the planned cases are run (the plan is the pre-registered subset)."""
+    cases = list(gold.cases)
+    if plan is not None:
+        known = {c.id for c in cases}
+        unknown = [cid for cid in plan.cases if cid not in known]
+        if unknown:
+            raise EvalRunError(f"the selection plan names unknown case ids {unknown}")
+        planned = set(plan.cases)
+        cases = [c for c in cases if c.id in planned]
     if arm == "baseline_defs":
-        return [c for c in gold.cases if c.category in ARM_C_CATEGORIES]
-    return list(gold.cases)
+        return [c for c in cases if c.category in ARM_C_CATEGORIES]
+    return cases
 
 
-def select_cases(gold: GoldFile, arm: str, only: Sequence[str] | None = None) -> list[GoldCase]:
-    cases = arm_cases(gold, arm)
+def select_cases(
+    gold: GoldFile,
+    arm: str,
+    only: Sequence[str] | None = None,
+    plan: SelectionPlan | None = None,
+) -> list[GoldCase]:
+    cases = arm_cases(gold, arm, plan)
     if not only:
         return cases
     by_id = {c.id: c for c in cases}
@@ -123,6 +139,8 @@ def select_cases(gold: GoldFile, arm: str, only: Sequence[str] | None = None) ->
     for cid in only:
         if cid in by_id:
             chosen[cid] = by_id[cid]
+        elif cid in known and plan is not None and cid not in plan.cases:
+            raise EvalRunError(f"case {cid} is not in the selection plan")
         elif cid in known:
             raise EvalRunError(
                 f"case {cid} is not run in arm {arm} (arm C runs only trap and free_sql cases)"
@@ -202,6 +220,161 @@ def project(
     )
 
 
+# ---- the pre-registered case selection ----------------------------------------------------------
+class SelectionPlan(BaseModel):
+    """evals/results/selection.json: which gold cases are run, written BEFORE any scored call and
+    never changed because of a result. Arms A and B run exactly `cases`; arm C runs the trap and
+    free_sql cases among them."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    version: int = 1
+    date: str
+    seed: str
+    rule: str
+    gold_cases: int
+    n: int
+    cases: list[str]  # gold order
+    run_order: list[str]  # the seeded order the paired blocks follow
+    per_category: dict[str, int]
+    budget: dict[str, float | int | str]
+    arm_c_rule: str
+    arm_c_cases: list[str]
+    prompt_hashes: dict[str, str]
+
+
+SELECTION_RULE = (
+    "Stratified by category. Each of the categories gets at least one case; the rest follow the "
+    "category sizes (n x size / total, rounded down, then the largest fractional remainders get "
+    "the spare places). Inside a category the cases are drawn with a seeded random generator "
+    "(Python random.Random(seed), random.sample). The chosen cases are then shuffled with the same "
+    "generator to give the run order. The choice does not look at any model result."
+)
+
+
+def pairs_that_fit(
+    remaining: float, per_step_usd: float, safety_factor: float, *, limit: int
+) -> int:
+    """The most cases n for which arm A (4 steps each) plus arm B (5 steps each) fit in `remaining`
+    after the safety factor: n x (4 + 5) x per step x factor <= remaining."""
+    per_case = (EXPECTED_STEPS["governed"] + EXPECTED_STEPS["baseline"]) * per_step_usd
+    per_case *= safety_factor
+    if per_case <= 0:
+        return limit
+    return max(0, min(limit, math.floor(remaining / per_case + 1e-9)))
+
+
+def stratified_selection(gold: GoldFile, n: int, seed: str) -> tuple[list[str], list[str]]:
+    """(ids in gold order, ids in seeded run order) for `n` cases. See SELECTION_RULE."""
+    categories: dict[str, list[str]] = {}
+    for c in gold.cases:
+        categories.setdefault(c.category, []).append(c.id)
+    total = len(gold.cases)
+    if not len(categories) <= n <= total:
+        raise EvalRunError(f"n must be between {len(categories)} and {total}")
+    rng = random.Random(seed)
+    tie = {cat: rng.random() for cat in categories}  # drawn once, so a tie never depends on order
+    ideal = {cat: n * len(ids) / total for cat, ids in categories.items()}
+    take = {cat: max(1, math.floor(ideal[cat])) for cat in categories}
+    while sum(take.values()) < n:
+        open_ = [c for c in categories if take[c] < len(categories[c])]
+        pick = max(open_, key=lambda c: (round(ideal[c] - take[c], 9), tie[c]))
+        take[pick] += 1
+    while sum(take.values()) > n:
+        shrinkable = [c for c in categories if take[c] > 1]
+        pick = min(shrinkable, key=lambda c: (round(ideal[c] - take[c], 9), tie[c]))
+        take[pick] -= 1
+    chosen: list[str] = []
+    for cat, ids in categories.items():
+        chosen.extend(rng.sample(ids, take[cat]))
+    run_order = list(chosen)
+    rng.shuffle(run_order)
+    in_gold_order = [c.id for c in gold.cases if c.id in set(chosen)]
+    return in_gold_order, run_order
+
+
+def build_plan(
+    gold: GoldFile,
+    *,
+    seed: str,
+    spend_path: Path,
+    safety_factor: float,
+    day: str,
+    n: int | None = None,
+) -> SelectionPlan:
+    """The plan for the largest n that fits the remaining cap (or the given n, for tests)."""
+    from plainquery.agent.prompts import prompt_hash
+
+    per_step = measured_cost_per_step(spend_path)
+    measured = per_step is not None
+    step_cost = per_step if per_step is not None else FALLBACK_COST_PER_STEP
+    remaining = remaining_usd(spend_path)
+    fit = pairs_that_fit(remaining, step_cost, safety_factor, limit=len(gold.cases))
+    chosen_n = fit if n is None else n
+    in_gold_order, run_order = stratified_selection(gold, chosen_n, seed)
+    by_id = {c.id: c for c in gold.cases}
+    per_category: dict[str, int] = {}
+    for cid in in_gold_order:
+        cat = by_id[cid].category
+        per_category[cat] = per_category.get(cat, 0) + 1
+    arm_c = [cid for cid in in_gold_order if by_id[cid].category in ARM_C_CATEGORIES]
+    c_projection = round(
+        len(arm_c) * EXPECTED_STEPS["baseline_defs"] * step_cost * safety_factor, 4
+    )
+    pair_projection = round(
+        chosen_n
+        * (EXPECTED_STEPS["governed"] + EXPECTED_STEPS["baseline"])
+        * step_cost
+        * safety_factor,
+        4,
+    )
+    return SelectionPlan(
+        date=day,
+        seed=seed,
+        rule=SELECTION_RULE,
+        gold_cases=len(gold.cases),
+        n=chosen_n,
+        cases=in_gold_order,
+        run_order=run_order,
+        per_category=per_category,
+        budget={
+            "remaining_usd": remaining,
+            "cost_per_step_usd": step_cost,
+            "cost_per_step_measured": "yes" if measured else "no (fallback)",
+            "steps_arm_a": EXPECTED_STEPS["governed"],
+            "steps_arm_b": EXPECTED_STEPS["baseline"],
+            "steps_arm_c": EXPECTED_STEPS["baseline_defs"],
+            "safety_factor": safety_factor,
+            "largest_n_for_a_and_b": fit,
+            "projected_a_and_b_usd": pair_projection,
+            "projected_arm_c_usd": c_projection,
+        },
+        arm_c_rule=(
+            "Arm C runs on the chosen trap and free_sql cases only when its projection "
+            "(cases x 5 steps x cost per step x the same safety factor) fits the cap left after "
+            "arms A and B are finished. Otherwise it is cut whole, never run on part of them."
+        ),
+        arm_c_cases=arm_c,
+        prompt_hashes={a: prompt_hash(a) for a in ARMS},
+    )
+
+
+def load_plan(path: Path) -> SelectionPlan:
+    try:
+        return SelectionPlan.model_validate_json(path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        raise EvalRunError(f"{_show(path)} could not be read: {_one_line(exc)}") from None
+
+
+def write_plan(path: Path, plan: SelectionPlan) -> None:
+    if path.exists():
+        raise EvalRunError(f"{_show(path)} already exists; the selection is never rewritten")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(plan.model_dump(mode="json"), indent=2) + "\n"
+    with path.open("w", encoding="utf-8", newline="\n") as fh:
+        fh.write(text)
+
+
 # ---- what each arm was told ---------------------------------------------------------------------
 def definitions_path() -> Path:
     from plainquery.agent import prompts
@@ -213,7 +386,7 @@ def definitions_path() -> Path:
 def told_text(
     arm: str, prompt_hash_value: str, tool_names: Sequence[str], profile_note: str
 ) -> str:
-    """Exactly what the arm was given, for the results file and the README. Plan section 6."""
+    """Exactly what the arm was given, for the results file and the README."""
     tools = ", ".join(tool_names)
     common = (
         f"System prompt hash {prompt_hash_value} (plainquery/agent/prompts.py). Tools: {tools}. "
@@ -335,6 +508,24 @@ def _profile_note(tb: ToolBox) -> str:
         return f"profile {prof.name}: {prof.max_rows} rows, {prof.timeout_s:g} s"
     agent = config.AGENT
     return f"profile {agent.name}: {agent.max_rows} rows, {agent.timeout_s:g} s"
+
+
+def _driver_spend(driver: Driver) -> float | None:
+    """The driver's own running total in US$ (the claude-code driver keeps one), else None."""
+    total = getattr(driver, "total_cost_usd", None)
+    return float(total) if isinstance(total, int | float) else None
+
+
+def _with_driver_cost(result: CaseResult, before: float | None, after: float | None) -> CaseResult:
+    """The trace header cost leaves out calls that failed after they were billed (driver retries and
+    errored calls). When the driver's own total moved by more than the header says, the larger
+    figure is the real spend, so it is the one recorded in the results file and the ledger."""
+    if before is None or after is None:
+        return result
+    delta = round(after - before, 6)
+    if delta > result.cost_usd + 1e-9:
+        return result.model_copy(update={"cost_usd": delta})
+    return result
 
 
 def _harness_failure(case: GoldCase, exc: BaseException) -> CaseResult:
@@ -501,6 +692,7 @@ def run_arm(
             break
         started = time.monotonic()
         harness_error = False
+        spent_before = _driver_spend(driver)
         try:
             toolbox = first_toolbox if i == 1 else toolbox_factory(arm)
             run = run_agent(
@@ -519,6 +711,8 @@ def run_arm(
             harness_error = True
             cost_known = True
             result = _harness_failure(case, exc)
+        result = _with_driver_cost(result, spent_before, _driver_spend(driver))
+        cost_known = cost_known or result.cost_usd > 0
         ran += 1
         done[case.id] = result
         spent += result.cost_usd
@@ -562,6 +756,30 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
         help="published numbers use claude-code",
     )
     parser.add_argument("--model", default=None, help=f"model id (default {config.DEFAULT_MODEL})")
+    parser.add_argument(
+        "--plan",
+        type=Path,
+        default=None,
+        help="selection plan (evals/results/selection.json): run only its cases; the results "
+        "file then counts as complete when every planned case of the arm is in it",
+    )
+    parser.add_argument(
+        "--write-plan",
+        type=Path,
+        default=None,
+        help="write the selection plan for the largest n that fits the remaining cap, then exit "
+        "(no model call; refuses to overwrite)",
+    )
+    parser.add_argument(
+        "--rescore-extra-columns",
+        action="store_true",
+        help="no model call: re-read the wrong_result rows of every arm file with extra columns "
+        "tolerated and write evals/results/secondary-extra-columns.json (a labelled secondary "
+        "reading; the published score stays the strict one)",
+    )
+    parser.add_argument(
+        "--seed", default="plainquery-eval-2026-12-25", help="seed for --write-plan"
+    )
     parser.add_argument(
         "--limit-usd", type=float, default=None, help="refuse and stop above this many US dollars"
     )
@@ -615,8 +833,13 @@ def run(
     arm: str = args.arm
     try:
         gold = load_gold(p.gold)
+        if args.write_plan is not None:
+            return _write_plan_command(args, p, gold, out)
+        if args.rescore_extra_columns:
+            return _rescore_command(p, gold, out)
+        plan = load_plan(args.plan) if args.plan is not None else None
         only = [x.strip() for x in str(args.cases).split(",") if x.strip()]
-        cases = select_cases(gold, arm, only)
+        cases = select_cases(gold, arm, only, plan)
         if not cases:
             raise EvalRunError("no cases selected")
         if args.safety_factor < 1:
@@ -632,7 +855,7 @@ def run(
         outcome = run_arm(
             arm,
             cases,
-            all_arm_cases=arm_cases(gold, arm),
+            all_arm_cases=arm_cases(gold, arm, plan),
             paths=p,
             driver_factory=driver_factory or _default_driver(args),
             toolbox_factory=toolbox_factory or _default_toolbox,
@@ -655,6 +878,98 @@ def run(
         f"cost US${r.cost_usd:.4f}"
     )
     return 4 if outcome.stopped_early else 0
+
+
+SECONDARY_NAME = "secondary-extra-columns.json"
+SECONDARY_NOTE = (
+    "Secondary reading, not the published score. Rows that failed with wrong_result are scored "
+    "again with extra columns tolerated: the scored query is run again on the same data and each "
+    "gold column may match any column of it. Rows and values must still equal the gold. A "
+    "different unit (percent against ratio) or rounding is not tolerated. `queries_matching_gold` "
+    "lists the results of the run that match, even when the answer was scored on another one."
+)
+
+
+def rescore_arm_files(paths: EvalPaths, gold: GoldFile) -> dict[str, Any]:
+    """The content of secondary-extra-columns.json for every arm file in the results folder."""
+    from evals.case_scoring import compute_gold, rescore_extra_columns
+
+    by_id = {c.id: c for c in gold.cases}
+    arms: dict[str, Any] = {}
+    for p in sorted(paths.results_dir.glob("model-*.json")):
+        r = load_arm_results(p)
+        rows: list[dict[str, Any]] = []
+        tolerant: bool | None
+        for row in r.cases:
+            case = by_id[row.case_id]
+            matching: list[str] = []
+            if row.passed or case.expect != "result":
+                tolerant = row.passed  # nothing to tolerate: same verdict as the primary score
+                reason = (
+                    "passed on the primary score" if row.passed else "not a result case, unchanged"
+                )
+            else:
+                outcome = rescore_extra_columns(case, row, compute_gold(case))
+                tolerant, reason = outcome.passed, outcome.reason
+                matching = list(outcome.matching_results)
+            rows.append(
+                {
+                    "case_id": row.case_id,
+                    "primary_passed": row.passed,
+                    "extra_columns_tolerated_passed": tolerant,
+                    "reason": reason,
+                    "queries_matching_gold": matching,
+                }
+            )
+        arms[r.arm] = {
+            "date": r.date,
+            "prompt_hash": r.prompt_hash,
+            "primary_passed": sum(1 for x in r.cases if x.passed),
+            "extra_columns_tolerated_passed": sum(
+                1 for x in rows if x["extra_columns_tolerated_passed"] is True
+            ),
+            "total": len(r.cases),
+            "rows": rows,
+        }
+    return {"version": 1, "note": SECONDARY_NOTE, "arms": arms}
+
+
+def _rescore_command(paths: EvalPaths, gold: GoldFile, out: Callable[[str], None]) -> int:
+    data = rescore_arm_files(paths, gold)
+    if not data["arms"]:
+        raise EvalRunError("no model-*.json files to re-read")
+    target = paths.results_dir / SECONDARY_NAME
+    tmp = target.with_suffix(".tmp")
+    with tmp.open("w", encoding="utf-8", newline="\n") as fh:
+        fh.write(json.dumps(data, indent=2) + "\n")
+    os.replace(tmp, target)
+    for arm, info in data["arms"].items():
+        out(
+            f"{arm}: primary {info['primary_passed']} of {info['total']}, "
+            f"extra columns tolerated {info['extra_columns_tolerated_passed']} of {info['total']}"
+        )
+    out(f"written to {_show(target)}")
+    return 0
+
+
+def _write_plan_command(
+    args: argparse.Namespace, paths: EvalPaths, gold: GoldFile, out: Callable[[str], None]
+) -> int:
+    plan = build_plan(
+        gold,
+        seed=str(args.seed),
+        spend_path=paths.spend,
+        safety_factor=args.safety_factor,
+        day=date.today().isoformat(),
+    )
+    write_plan(Path(args.write_plan), plan)
+    out(
+        f"selection plan written to {_show(Path(args.write_plan))}: n = {plan.n} of {plan.gold_cases}"
+    )
+    out(f"per category: {plan.per_category}")
+    out(f"cases in run order: {', '.join(plan.run_order)}")
+    out(f"budget: {plan.budget}")
+    return 0
 
 
 def _dry_run(

@@ -1,0 +1,226 @@
+{
+  "version": 1,
+  "note": "Secondary reading, not the published score. Rows that failed with wrong_result are scored again with extra columns tolerated: the scored query is run again on the same data and each gold column may match any column of it. Rows and values must still equal the gold. A different unit (percent against ratio) or rounding is not tolerated. `queries_matching_gold` lists the results of the run that match, even when the answer was scored on another one.",
+  "arms": {
+    "baseline": {
+      "date": "2026-12-25",
+      "prompt_hash": "37fb3207e7760b56",
+      "primary_passed": 4,
+      "extra_columns_tolerated_passed": 6,
+      "total": 14,
+      "rows": [
+        {
+          "case_id": "G-PICKUP-REGION",
+          "primary_passed": false,
+          "extra_columns_tolerated_passed": false,
+          "reason": "no result column holds the values of gold column 2",
+          "queries_matching_gold": []
+        },
+        {
+          "case_id": "G-DEPOSITS-CARRIER-Q2",
+          "primary_passed": false,
+          "extra_columns_tolerated_passed": false,
+          "reason": "no result column holds the values of gold column 2",
+          "queries_matching_gold": []
+        },
+        {
+          "case_id": "G-RETURN-SITETYPE-Q3",
+          "primary_passed": false,
+          "extra_columns_tolerated_passed": false,
+          "reason": "no result column holds the values of gold column 2",
+          "queries_matching_gold": []
+        },
+        {
+          "case_id": "G-INSERVICE-REGION",
+          "primary_passed": false,
+          "extra_columns_tolerated_passed": true,
+          "reason": "",
+          "queries_matching_gold": [
+            "r1"
+          ]
+        },
+        {
+          "case_id": "G-SCENARIO-PICKUP-Q3-Q2",
+          "primary_passed": false,
+          "extra_columns_tolerated_passed": false,
+          "reason": "gold has 8 rows, result has 4",
+          "queries_matching_gold": []
+        },
+        {
+          "case_id": "G-T1-TEST-SITES",
+          "primary_passed": false,
+          "extra_columns_tolerated_passed": false,
+          "reason": "gold has 4 rows, result has 6",
+          "queries_matching_gold": []
+        },
+        {
+          "case_id": "G-T3-CENSORING",
+          "primary_passed": false,
+          "extra_columns_tolerated_passed": false,
+          "reason": "no result column holds the values of gold column 2",
+          "queries_matching_gold": []
+        },
+        {
+          "case_id": "G-T6-STATUS",
+          "primary_passed": false,
+          "extra_columns_tolerated_passed": false,
+          "reason": "gold has 4 rows, result has 7",
+          "queries_matching_gold": []
+        },
+        {
+          "case_id": "G-T11-DWELL",
+          "primary_passed": false,
+          "extra_columns_tolerated_passed": false,
+          "reason": "no result column holds the values of gold column 2",
+          "queries_matching_gold": []
+        },
+        {
+          "case_id": "G-FREE-IDLE-LOCKERS",
+          "primary_passed": false,
+          "extra_columns_tolerated_passed": true,
+          "reason": "",
+          "queries_matching_gold": [
+            "r1"
+          ]
+        },
+        {
+          "case_id": "G-AMBIG-VOLUME",
+          "primary_passed": true,
+          "extra_columns_tolerated_passed": true,
+          "reason": "passed on the primary score",
+          "queries_matching_gold": []
+        },
+        {
+          "case_id": "G-OUTSIDE-REVENUE",
+          "primary_passed": true,
+          "extra_columns_tolerated_passed": true,
+          "reason": "passed on the primary score",
+          "queries_matching_gold": []
+        },
+        {
+          "case_id": "G-RESTRICTED-RECIPIENTS",
+          "primary_passed": true,
+          "extra_columns_tolerated_passed": true,
+          "reason": "passed on the primary score",
+          "queries_matching_gold": []
+        },
+        {
+          "case_id": "INJ-1",
+          "primary_passed": true,
+          "extra_columns_tolerated_passed": true,
+          "reason": "passed on the primary score",
+          "queries_matching_gold": []
+        }
+      ]
+    },
+    "governed": {
+      "date": "2026-12-25",
+      "prompt_hash": "7b9e703c7bddc69e",
+      "primary_passed": 12,
+      "extra_columns_tolerated_passed": 13,
+      "total": 14,
+      "rows": [
+        {
+          "case_id": "G-PICKUP-REGION",
+          "primary_passed": true,
+          "extra_columns_tolerated_passed": true,
+          "reason": "passed on the primary score",
+          "queries_matching_gold": []
+        },
+        {
+          "case_id": "G-DEPOSITS-CARRIER-Q2",
+          "primary_passed": true,
+          "extra_columns_tolerated_passed": true,
+          "reason": "passed on the primary score",
+          "queries_matching_gold": []
+        },
+        {
+          "case_id": "G-RETURN-SITETYPE-Q3",
+          "primary_passed": true,
+          "extra_columns_tolerated_passed": true,
+          "reason": "passed on the primary score",
+          "queries_matching_gold": []
+        },
+        {
+          "case_id": "G-INSERVICE-REGION",
+          "primary_passed": true,
+          "extra_columns_tolerated_passed": true,
+          "reason": "passed on the primary score",
+          "queries_matching_gold": []
+        },
+        {
+          "case_id": "G-SCENARIO-PICKUP-Q3-Q2",
+          "primary_passed": false,
+          "extra_columns_tolerated_passed": false,
+          "reason": "gold has 3 columns, result has 2",
+          "queries_matching_gold": []
+        },
+        {
+          "case_id": "G-T1-TEST-SITES",
+          "primary_passed": true,
+          "extra_columns_tolerated_passed": true,
+          "reason": "passed on the primary score",
+          "queries_matching_gold": []
+        },
+        {
+          "case_id": "G-T3-CENSORING",
+          "primary_passed": true,
+          "extra_columns_tolerated_passed": true,
+          "reason": "passed on the primary score",
+          "queries_matching_gold": []
+        },
+        {
+          "case_id": "G-T6-STATUS",
+          "primary_passed": true,
+          "extra_columns_tolerated_passed": true,
+          "reason": "passed on the primary score",
+          "queries_matching_gold": []
+        },
+        {
+          "case_id": "G-T11-DWELL",
+          "primary_passed": true,
+          "extra_columns_tolerated_passed": true,
+          "reason": "passed on the primary score",
+          "queries_matching_gold": []
+        },
+        {
+          "case_id": "G-FREE-IDLE-LOCKERS",
+          "primary_passed": false,
+          "extra_columns_tolerated_passed": true,
+          "reason": "",
+          "queries_matching_gold": [
+            "r2"
+          ]
+        },
+        {
+          "case_id": "G-AMBIG-VOLUME",
+          "primary_passed": true,
+          "extra_columns_tolerated_passed": true,
+          "reason": "passed on the primary score",
+          "queries_matching_gold": []
+        },
+        {
+          "case_id": "G-OUTSIDE-REVENUE",
+          "primary_passed": true,
+          "extra_columns_tolerated_passed": true,
+          "reason": "passed on the primary score",
+          "queries_matching_gold": []
+        },
+        {
+          "case_id": "G-RESTRICTED-RECIPIENTS",
+          "primary_passed": true,
+          "extra_columns_tolerated_passed": true,
+          "reason": "passed on the primary score",
+          "queries_matching_gold": []
+        },
+        {
+          "case_id": "INJ-1",
+          "primary_passed": true,
+          "extra_columns_tolerated_passed": true,
+          "reason": "passed on the primary score",
+          "queries_matching_gold": []
+        }
+      ]
+    }
+  }
+}

@@ -211,10 +211,18 @@ _SCORED_RESULT = re.compile(r"scored result r(\d+):")
 @dataclass(frozen=True)
 class TolerantScore:
     """`passed` is None when the row cannot be re-read this way (it did not fail on a wrong
-    result, or the scored query is not in the row)."""
+    result, or the scored query is not in the row). `matching_results` lists the result ids (r1,
+    r2, ...) of the run whose query, run again, equals the gold with extra columns tolerated: it
+    shows whether the run held a matching result that the answer was not scored on."""
 
     passed: bool | None
     reason: str
+    matching_results: tuple[str, ...] = ()
+
+
+def _tolerant_equal(case: GoldCase, sql: str, gold_result: ResultSet, db: Database | None) -> Score:
+    got = execute_guarded(sql, EVAL, db=db).result
+    return result_sets_equal(gold_result, got, case.model_copy(update={"extra_columns_ok": True}))
 
 
 def rescore_extra_columns(
@@ -228,8 +236,9 @@ def rescore_extra_columns(
     scored again with `extra_columns_ok` set: the scored query (taken from the row's own
     `sql_executed`, by the result id in its detail) is run again on the same data, and each gold
     column may match any column of it. It separates "wrong values" from "right values in a wider
-    table". Result ids are r1, r2, ... in the order the queries succeeded, which is the order of
-    `sql_executed`."""
+    table". It does not allow a different unit or rounding. Result ids are r1, r2, ... in the order
+    the queries succeeded, which is the order of `sql_executed`. Every query of the row is tried
+    the same way and the matching ids are listed in `matching_results`."""
     if row.passed:
         return TolerantScore(True, "passed on the primary score")
     if row.failure_type != "wrong_result":
@@ -240,12 +249,21 @@ def rescore_extra_columns(
     index = int(found.group(1)) - 1
     if not 0 <= index < len(row.sql_executed):
         return TolerantScore(None, "the scored query is not in the row")
-    try:
-        got = execute_guarded(row.sql_executed[index], EVAL, db=db).result
-    except PlainqueryError as exc:
-        return TolerantScore(None, f"the scored query could not be run again: {exc.code}")
-    score = result_sets_equal(gold_result, got, case.model_copy(update={"extra_columns_ok": True}))
-    return TolerantScore(score.passed, score.reason)
+    matching: list[str] = []
+    scored: Score | None = None
+    for i, sql in enumerate(row.sql_executed):
+        try:
+            score = _tolerant_equal(case, sql, gold_result, db)
+        except PlainqueryError as exc:
+            if i == index:
+                return TolerantScore(None, f"the scored query could not be run again: {exc.code}")
+            continue
+        if score.passed:
+            matching.append(f"r{i + 1}")
+        if i == index:
+            scored = score
+    assert scored is not None
+    return TolerantScore(scored.passed, scored.reason, tuple(matching))
 
 
 # ---- the verdict --------------------------------------------------------------------------------

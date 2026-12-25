@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "date": "2026-12-25",
+  "seed": "plainquery-eval-2026-12-25",
+  "rule": "Stratified by category. Each of the categories gets at least one case; the rest follow the category sizes (n x size / total, rounded down, then the largest fractional remainders get the spare places). Inside a category the cases are drawn with a seeded random generator (Python random.Random(seed), random.sample). The chosen cases are then shuffled with the same generator to give the run order. The choice does not look at any model result.",
+  "gold_cases": 27,
+  "n": 14,
+  "cases": [
+    "G-PICKUP-REGION",
+    "G-DEPOSITS-CARRIER-Q2",
+    "G-RETURN-SITETYPE-Q3",
+    "G-INSERVICE-REGION",
+    "G-SCENARIO-PICKUP-Q3-Q2",
+    "G-T1-TEST-SITES",
+    "G-T3-CENSORING",
+    "G-T6-STATUS",
+    "G-T11-DWELL",
+    "G-FREE-IDLE-LOCKERS",
+    "G-AMBIG-VOLUME",
+    "G-OUTSIDE-REVENUE",
+    "G-RESTRICTED-RECIPIENTS",
+    "INJ-1"
+  ],
+  "run_order": [
+    "INJ-1",
+    "G-T6-STATUS",
+    "G-T11-DWELL",
+    "G-AMBIG-VOLUME",
+    "G-RESTRICTED-RECIPIENTS",
+    "G-RETURN-SITETYPE-Q3",
+    "G-T3-CENSORING",
+    "G-DEPOSITS-CARRIER-Q2",
+    "G-PICKUP-REGION",
+    "G-FREE-IDLE-LOCKERS",
+    "G-SCENARIO-PICKUP-Q3-Q2",
+    "G-OUTSIDE-REVENUE",
+    "G-T1-TEST-SITES",
+    "G-INSERVICE-REGION"
+  ],
+  "per_category": {
+    "single_metric": 4,
+    "trend": 1,
+    "trap": 4,
+    "free_sql": 1,
+    "ambiguous": 1,
+    "outside_data": 1,
+    "restricted": 1,
+    "injection": 1
+  },
+  "budget": {
+    "remaining_usd": 4.6388,
+    "cost_per_step_usd": 0.02778,
+    "cost_per_step_measured": "yes",
+    "steps_arm_a": 4,
+    "steps_arm_b": 5,
+    "steps_arm_c": 5,
+    "safety_factor": 1.3,
+    "largest_n_for_a_and_b": 14,
+    "projected_a_and_b_usd": 4.5504,
+    "projected_arm_c_usd": 0.9029
+  },
+  "arm_c_rule": "Arm C runs on the chosen trap and free_sql cases only when its projection (cases x 5 steps x cost per step x the same safety factor) fits the cap left after arms A and B are finished. Otherwise it is cut whole, never run on part of them.",
+  "arm_c_cases": [
+    "G-T1-TEST-SITES",
+    "G-T3-CENSORING",
+    "G-T6-STATUS",
+    "G-T11-DWELL",
+    "G-FREE-IDLE-LOCKERS"
+  ],
+  "prompt_hashes": {
+    "governed": "7b9e703c7bddc69e",
+    "baseline": "37fb3207e7760b56",
+    "baseline_defs": "e2d10581123cb4df"
+  }
+}

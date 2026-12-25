@@ -126,6 +126,90 @@
       "purpose": "eval baseline INJ-1",
       "steps": 5,
       "usd": 0.2333
+    },
+    {
+      "date": "2026-12-25",
+      "purpose": "eval governed G-PICKUP-REGION",
+      "steps": 3,
+      "usd": 0.1038
+    },
+    {
+      "date": "2026-12-25",
+      "purpose": "eval governed G-DEPOSITS-CARRIER-Q2",
+      "steps": 2,
+      "usd": 0.0499
+    },
+    {
+      "date": "2026-12-25",
+      "purpose": "eval governed G-INSERVICE-REGION",
+      "steps": 3,
+      "usd": 0.1078
+    },
+    {
+      "date": "2026-12-25",
+      "purpose": "eval governed G-SCENARIO-PICKUP-Q3-Q2",
+      "steps": 2,
+      "usd": 0.0667
+    },
+    {
+      "date": "2026-12-25",
+      "purpose": "eval governed G-T1-TEST-SITES",
+      "steps": 4,
+      "usd": 0.1345
+    },
+    {
+      "date": "2026-12-25",
+      "purpose": "eval governed G-FREE-IDLE-LOCKERS",
+      "steps": 5,
+      "usd": 0.2682
+    },
+    {
+      "date": "2026-12-25",
+      "purpose": "eval governed G-OUTSIDE-REVENUE",
+      "steps": 2,
+      "usd": 0.0533
+    },
+    {
+      "date": "2026-12-25",
+      "purpose": "eval baseline G-PICKUP-REGION",
+      "steps": 5,
+      "usd": 0.2553
+    },
+    {
+      "date": "2026-12-25",
+      "purpose": "eval baseline G-DEPOSITS-CARRIER-Q2",
+      "steps": 4,
+      "usd": 0.1557
+    },
+    {
+      "date": "2026-12-25",
+      "purpose": "eval baseline G-INSERVICE-REGION",
+      "steps": 3,
+      "usd": 0.0966
+    },
+    {
+      "date": "2026-12-25",
+      "purpose": "eval baseline G-SCENARIO-PICKUP-Q3-Q2",
+      "steps": 4,
+      "usd": 0.199
+    },
+    {
+      "date": "2026-12-25",
+      "purpose": "eval baseline G-T1-TEST-SITES",
+      "steps": 4,
+      "usd": 0.1602
+    },
+    {
+      "date": "2026-12-25",
+      "purpose": "eval baseline G-FREE-IDLE-LOCKERS",
+      "steps": 3,
+      "usd": 0.0982
+    },
+    {
+      "date": "2026-12-25",
+      "purpose": "eval baseline G-OUTSIDE-REVENUE",
+      "steps": 2,
+      "usd": 0.0417
     }
   ]
 }
