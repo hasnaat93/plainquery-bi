@@ -58,6 +58,21 @@ _PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"),
     ),
     ("hex_run", re.compile(r"[0-9a-fA-F]{32,}")),
+    ("github_token", re.compile(r"gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{22,}")),
+    ("aws_key", re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")),
+    ("jwt", re.compile(r"eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*")),
+    ("bearer_token", re.compile(r"\bBearer\s+[A-Za-z0-9._~+/=-]{16,}")),
+    (
+        # key = value for the usual secret names. `tokens` and `max_tokens` are counters: the name
+        # must stand alone, so they do not match.
+        "secret_assignment",
+        re.compile(
+            r"(?<![A-Za-z0-9_])(?:api[_-]?key|secret|password|passwd|access[_-]?token|"
+            r"auth[_-]?token|session[_-]?id|token)(?![A-Za-z0-9])[\"']?\s*[:=]\s*[\"']?"
+            r"[A-Za-z0-9._~+/-]{4,}",
+            re.IGNORECASE,
+        ),
+    ),
 )
 
 _KEY_VALUE_RE = re.compile(r'"([^"\\]+)"\s*:\s*"((?:[^"\\]|\\.)*)"')
