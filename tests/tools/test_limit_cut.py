@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 
 from plainquery.agent.verify import VerifyContext, verify_final
+from plainquery.engine import execute_guarded
 from plainquery.errors import QueryTimeout
 from plainquery.tools import impl
 from plainquery.tools.impl import DefaultToolBox
@@ -75,7 +76,7 @@ def test_a_short_result_runs_one_query_only(
     tb: DefaultToolBox, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     calls: list[str] = []
-    real = impl.execute_guarded
+    real = execute_guarded
 
     def counting(sql: str, *a: Any, **k: Any) -> Any:
         calls.append(sql)
@@ -89,7 +90,7 @@ def test_a_short_result_runs_one_query_only(
 def test_a_probe_that_times_out_is_reported_as_truncated(
     tb: DefaultToolBox, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    real = impl.execute_guarded
+    real = execute_guarded
     seen = {"n": 0}
 
     def flaky(sql: str, *a: Any, **k: Any) -> Any:

@@ -177,6 +177,16 @@ This is a description of 14 cases from one run. A difference of fewer than 3 cas
 - Not tested here: another model, the Messages API driver (never run against the live API), and runs with a different prompt. The prompts were not tuned for these cases.
 - The runner records the larger of the trace cost and the driver's own total, so calls that were billed and failed are counted (fix with a test; whether it changed any figure here cannot be told from the files).
 
+## Which claim checker produced these scores, and what a recheck shows
+
+Every score above was produced with the claim checker (`plainquery/agent/verify.py`) as committed in `b8a881e`. That version let a "lowest" or "rose" be backed by any argmax, argmin or delta claim whatever its direction, accepted a sum or mean over ratio, hours and distinct-count columns, missed number words such as "twofold" and "halved", and let a result cut at the 200-row query limit count as complete. Commit `4270d6f` and the commits after it replaced it with a stricter one (ranking and direction words need a claim of the right kind and sign in their sentence, no sum or mean where it is meaningless, more number words, only trusted cells vouch for a year or quarter) and the limit probe (a result cut at the limit is marked truncated). The runs were not repeated with the stricter checker and no score was edited.
+
+`python -m evals.recheck_results` rechecks the published files without a model call. What it shows today:
+
+- **The stricter checker cannot be run on the stored answers.** The result files keep per case the SQL that ran, the outcome kind and the score, not the final answer text or its claims (0 of the 22 answers in the two files have text stored). So how many of the 22 answers the stricter checker would have rejected is unknown. The scores themselves do not depend on the prose: the scorer compares the stored result set with the gold, not the words of the answer.
+- **No stored query was cut by the limit.** All 27 stored SQL texts were run again on the hosted data. The largest result has 8 rows. None returned the limit of 200 rows, so none of the scored results was a cut one.
+- The three recorded runs (R1 to R3) replay against the stricter checker with every tool result matching the recording, and the prompt hash stayed 7b9e703c7bddc69e (the system prompt and the tool specs were not changed).
+
 ## Rerun it
 
 ```
@@ -184,6 +194,7 @@ python -m evals.run_model --arm governed --dry-run
 python -m evals.run_model --arm governed --plan evals/results/selection.json --resume --safety-factor 1.3
 python -m evals.run_model --arm baseline --plan evals/results/selection.json --resume --safety-factor 1.3
 python -m evals.run_model --arm governed --rescore-extra-columns
+python -m evals.recheck_results
 plainquery readme-facts --site
 ```
 
