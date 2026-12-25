@@ -22,7 +22,7 @@ Model calls cost money. `python -m plainquery.cli record r1|r2|r3`, `python -m p
 - `.claude/settings.json` allows the test, lint and deterministic-eval commands, denies reading `.env*`, and runs `.claude/hooks/lint_semantic.py` after Edit or Write on a YAML file under `semantic/`. A failing lint comes back to you as the hook's error output.
 
 ## Rules that hold in this repo
-- One execution path: every SQL string reaches DuckDB through `plainquery.engine.execute_guarded`. Do not call `.execute(` anywhere else (a test greps for it).
+- One execution path: every SQL string reaches DuckDB through `plainquery.engine.execute_guarded`. Do not call `.execute(` anywhere else in `plainquery/` (a test greps for it). The data builder and the gold-SQL scorer in `evals/case_scoring.py` use trusted text on their own connections.
 - The executed text is the guard's re-rendered SQL, never the submitted text.
 - `parcels.recipient_hash` is restricted. It exists only in the full test build, never in `data/larkbox.duckdb`. Never ask for it, select it or mark a pseudonymous column `allow`.
 - Never hand-write or edit anything in `recordings/` or `evals/results/`. Re-run the command that makes it.
