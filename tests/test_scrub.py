@@ -63,7 +63,7 @@ def test_clean_text_has_no_findings() -> None:
 
 
 def test_short_hex_and_version_numbers_are_not_flagged() -> None:
-    text = "commit 0013e86, version 0.1.0, duckdb 2.0.1, id 8f3a9c"
+    text = "commit d647b87, version 0.1.0, duckdb 2.0.1, id 8f3a9c"
     assert scan_text(text, machine_names=NO_NAMES) == []
 
 
