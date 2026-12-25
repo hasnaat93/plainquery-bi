@@ -1,4 +1,5 @@
 {
+  "framework": "fastapi",
   "functions": {
     "app/main.py": {
       "maxDuration": 15,
