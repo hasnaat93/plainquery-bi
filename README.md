@@ -38,21 +38,21 @@ Not built, not tested, or weaker than it sounds:
 
 ```mermaid
 flowchart LR
-  B[Browser, public/] -->|/api/*| API[FastAPI function, app/main.py]
-  CLI[plainquery CLI and evals] --> L[Agent loop]
+  B["Browser, public/"] -->|"/api/*"| API["FastAPI function, app/main.py"]
+  CLI["plainquery CLI and evals"] --> L["Agent loop"]
   API --> L
-  API --> T[Tools, one implementation]
-  L --> D{Driver}
-  D --> R[replay: recorded model decisions]
-  D --> A[anthropic: Messages API]
-  D --> C[claude-code: headless, local only]
+  API --> T["Tools, one implementation"]
+  L --> D{"Driver"}
+  D --> R["replay: recorded model decisions"]
+  D --> A["anthropic: Messages API"]
+  D --> C["claude-code: headless, local only"]
   L --> T
-  MCP[MCP server, stdio, local] --> T
-  T --> S[Semantic layer: YAML, resolver, compiler]
-  T --> G[Guard: sqlglot, default-deny]
+  MCP["MCP server, stdio, local"] --> T
+  T --> S["Semantic layer: YAML, resolver, compiler"]
+  T --> G["Guard: sqlglot, default-deny"]
   S --> G
-  G --> E[Engine: DuckDB read-only, locked, timeout]
-  E --> DB[(data/larkbox.duckdb)]
+  G --> E["Engine: DuckDB read-only, locked, timeout"]
+  E --> DB[("data/larkbox.duckdb")]
 ```
 
 Every SQL string reaches DuckDB through one function, `plainquery.engine.execute_guarded`. A test fails if another module hands text to the database. The text that runs is the guard's re-rendered SQL, not the text that was submitted.
@@ -63,7 +63,7 @@ Every SQL string reaches DuckDB through one function, `plainquery.engine.execute
 
 **Loop limits.** 8 steps, 90 s of wall time, 4 tool calls per step, 2 consecutive tool errors, 2 answer repairs, one retry of a transient driver error. Tool input is validated against a schema before every call. Every stop reason is recorded in the trace. The values are in `plainquery/config.py`.
 
-**Claims and verification.** A final answer is prose with placeholders (`{c1}`) plus claims. A claim is a cell, an aggregate computed by the server (max, min, sum, mean, count, argmax, argmin) or a delta. The server fills the placeholders. Digits and number words left in the prose are rejected, comparative words need an argmax, argmin or delta claim in the same answer, and a year or quarter label must appear in the question, a definition or a result label. A rejected answer goes back to the model with the failing item; after two failed repairs the answer is withheld and the raw table is shown.
+**Claims and verification.** A final answer is prose with placeholders (`{c1}`) plus claims. A claim is a cell, an aggregate computed by the server (max, min, sum, mean, count, argmax, argmin) or a delta. The server fills the placeholders. Digits and number words left in the prose are rejected, a comparative or direction word needs a claim of the matching kind in its own sentence ("lowest" an argmin, "rose" a delta above zero), sum and mean are refused where they are not meaningful (rates, hours, counts of distinct members across groups), and a year or quarter label must appear in the question, a definition or a trusted result label. A rejected answer goes back to the model with the failing item; after two failed repairs the answer is withheld and the raw table is shown.
 
 **Drivers.** The loop asks a driver for the next step. `replay` returns recorded decisions. `anthropic` uses the Messages API (default model `claude-opus-5-6`, overridable). `claude-code` makes one headless call per step and is what produced the recordings and the eval numbers.
 
@@ -260,9 +260,6 @@ MCP for Claude Code: `.mcp.json` registers `uv run --no-sync python -m plainquer
 
 These are known and not fixed.
 
-- Comparative words are backed by the presence of some argmax, argmin or delta claim, not by the right one. A text can say "lowest" next to the label of the highest value.
-- A sum or mean over a column where it is meaningless (a sum of rates, a sum of distinct counts across a breakdown) verifies.
-- Some number words (for example "twofold", "halved", "an eighth") and Roman numerals are not caught.
 - The guard's cost check is syntactic. A self-join on a non-key column runs until the 3 s timer stops it.
 - `plainquery readme-facts` counts the attempts ledger file in `recordings/` as a recording and prints `recordings.attempts: unreadable`.
 - A small set of metrics on one invented dataset. This is a demonstration, not a product.
