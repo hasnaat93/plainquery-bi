@@ -85,4 +85,3 @@ DEFAULT_MODEL = os.environ.get("PLAINQUERY_MODEL", "").strip() or "claude-opus-5
 
 # Model-in-the-loop spending cap (notional US dollars, whole project).
 SPEND_CAP_USD = 5.0
-PER_STEP_BUDGET_USD = 0.3
