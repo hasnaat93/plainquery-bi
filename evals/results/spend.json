@@ -3,7 +3,7 @@
   "entries": [
     {
       "date": "2026-12-24",
-      "purpose": "lead probe: nested step schema with claude-code driver (2 calls)",
+      "purpose": "schema probe, claude-code driver (2 calls)",
       "steps": 2,
       "usd": 0.0378
     },

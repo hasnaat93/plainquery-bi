@@ -539,3 +539,9 @@ def test_ac24_the_site_summary_files_are_current() -> None:
     expected = summary_json(build_summary(paths))
     for target in (paths.summary_json, paths.public_json):
         assert target.read_text(encoding="utf-8").replace("\r\n", "\n") == expected, target.name
+
+
+def test_the_published_spend_ledger_has_no_build_process_wording() -> None:
+    text = (RESULTS / "spend.json").read_text(encoding="utf-8").lower()
+    for word in ("lead", "worker", "wave", "main session"):
+        assert word not in text, word

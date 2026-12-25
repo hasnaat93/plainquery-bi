@@ -169,6 +169,7 @@ class Database:
         self._slots = threading.BoundedSemaphore(MAX_CONCURRENT_QUERIES)
         self._lock = threading.Lock()
         self._copy_dir: Path | None = None
+        self._spill_dir: Path | None = None
         self._closed = False
         self._base = self._open(explicit=memory_limit is not None or threads is not None)
 
@@ -200,6 +201,7 @@ class Database:
         except BaseException:
             con.close()
             self._remove_copy()
+            self._remove_spill()
             raise
         return con
 
@@ -238,10 +240,34 @@ class Database:
                 )
             return
         con.execute("SET GLOBAL TimeZone='UTC'")
+        self._set_spill_directory(con)
         con.execute("SET enable_external_access=false")
         con.execute(f"SET memory_limit='{self._memory_limit}'")
         con.execute(f"SET threads={int(self._threads)}")
         con.execute("SET lock_configuration=true")
+
+    def _set_spill_directory(self, con: duckdb.DuckDBPyConnection) -> None:
+        """Point DuckDB's spill files at a writable temp folder.
+
+        By default DuckDB spills next to the database file, and that folder is read-only on the
+        hosted site. A query that passes the memory cap then failed with a file system error
+        instead of finishing. This must run before enable_external_access=false.
+        """
+        try:
+            directory = Path(tempfile.mkdtemp(prefix="plainquery-spill-"))
+        except OSError as exc:
+            raise DatabaseError(
+                f"Could not open the database: {sanitise_message(exc)}",
+                detail={"exception": type(exc).__name__},
+            ) from None
+        self._spill_dir = directory
+        atexit.register(self._remove_spill)
+        con.execute("SET temp_directory=?", [directory.as_posix()])
+
+    def _remove_spill(self) -> None:
+        if self._spill_dir is not None:
+            shutil.rmtree(self._spill_dir, ignore_errors=True)
+            self._spill_dir = None
 
     # ----- running ---------------------------------------------------------------------------
 
@@ -328,6 +354,7 @@ class Database:
                 self._base.close()
             finally:
                 self._remove_copy()
+                self._remove_spill()
 
     def scalar(self, sql: str) -> Any:
         """Run a trusted internal one-row read-only query (used by /api/health). Not for user SQL."""

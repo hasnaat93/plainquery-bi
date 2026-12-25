@@ -651,3 +651,41 @@ def test_no_placeholder_text_survives_in_the_sql() -> None:
 def test_compiled_query_is_json_serialisable() -> None:
     compiled = compile_query(q("pickup_rate", ("region",), "2026-01-01", "2026-04-01"))
     assert json.loads(compiled.model_dump_json())["metric_ref"]["id"] == "pickup_rate"
+
+
+def _notes(metric_id: str, start: str, end: str, grain: str) -> list[str]:
+    query = MetricQuery.model_validate(
+        {
+            "metric_id": metric_id,
+            "time_range": {"from": start, "to": end, "grain": grain},
+        }
+    )
+    return [n for n in compile_query(query).notes if n.startswith("Partial")]
+
+
+@pytest.mark.parametrize("metric_id", ["parcels_deposited", "locker_utilisation"])
+def test_an_unaligned_month_range_names_its_partial_first_and_last_row(metric_id: str) -> None:
+    notes = _notes(metric_id, "2026-02-15", "2026-05-10", "month")
+    assert len(notes) == 2
+    assert "first row (2026-02-01) covers only 2026-02-15 to 2026-03-01" in notes[0]
+    assert "last row (2026-05-01) covers only 2026-05-01 to 2026-05-10" in notes[1]
+
+
+def test_a_range_inside_one_quarter_names_the_single_partial_row() -> None:
+    notes = _notes("parcels_deposited", "2026-02-01", "2026-03-01", "quarter")
+    assert len(notes) == 1 and "row for 2026-01-01 covers only 2026-02-01 to 2026-03-01" in notes[0]
+
+
+@pytest.mark.parametrize(
+    ("start", "end", "grain"),
+    [
+        ("2026-02-01", "2026-05-01", "month"),
+        ("2026-01-01", "2026-07-01", "quarter"),
+        ("2026-02-15", "2026-02-20", "day"),
+        ("2026-02-15", "2026-05-10", "none"),
+    ],
+)
+def test_aligned_ranges_and_other_grains_get_no_partial_note(
+    start: str, end: str, grain: str
+) -> None:
+    assert _notes("parcels_deposited", start, end, grain) == []

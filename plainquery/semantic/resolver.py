@@ -189,6 +189,34 @@ _MONTHS = {
     )
 }
 _MONTHS["sept"] = 9
+_MONTH_ABBR = {
+    "jan": 1,
+    "feb": 2,
+    "mar": 3,
+    "apr": 4,
+    "jun": 6,
+    "jul": 7,
+    "aug": 8,
+    "sep": 9,
+    "sept": 9,
+    "oct": 10,
+    "nov": 11,
+    "dec": 12,
+}
+_ORDINALS = {
+    "first": 1,
+    "1st": 1,
+    "second": 2,
+    "2nd": 2,
+    "third": 3,
+    "3rd": 3,
+    "fourth": 4,
+    "4th": 4,
+}
+# Every month spelling that is safe next to a day or a year. "may" is a word, so it is excluded
+# from the abbreviation forms (the full name is still matched when a year or day is written).
+_MONTH_WORDS = "|".join([*_MONTHS, *_MONTH_ABBR])
+_MONTH_NUMBER = {**_MONTHS, **_MONTH_ABBR}
 _NUMBER_WORDS = {
     w: i + 1
     for i, w in enumerate(
@@ -232,6 +260,52 @@ def time_hints(text: str, as_of: date) -> list[TimeHint]:
         found.append(
             (m.start(), TimeHint.model_validate({"phrase": phrase, "from": start, "to": end}))
         )
+
+    # Longer written forms first, so their year is never read again as a bare year:
+    # "third quarter of 2026", "first half of 2026", "H2 2026", "5 March 2026", "2026-03-05".
+    ordinal_words = "|".join(_ORDINALS)
+    for m in re.finditer(rf"\b({ordinal_words})\s+quarter\s+(?:of\s+|in\s+)?(20\d\d)\b", low):
+        if free(m):
+            take(m, *_quarter_range(int(m.group(2)), _ORDINALS[m.group(1)]))
+    half_res = (
+        (r"\b(first|second|1st|2nd)\s+half\s+(?:of\s+|in\s+)?(20\d\d)\b", False),
+        (r"\bh([12])\s*(?:of\s+|-|,\s*)?(20\d\d)\b", True),
+        (r"\b(20\d\d)\s*-?\s*h([12])\b", True),
+    )
+    for pos, (pattern, numeric) in enumerate(half_res):
+        for m in re.finditer(pattern, low):
+            if not free(m):
+                continue
+            year_txt, half_txt = (m.group(1), m.group(2)) if pos == 2 else (m.group(2), m.group(1))
+            half = int(half_txt) if numeric else _ORDINALS[half_txt]
+            start = date(int(year_txt), 6 * (half - 1) + 1, 1)
+            take(m, start, _add_months(start, 6))
+
+    def take_day(m: re.Match[str], year: int, month: int, day: int) -> None:
+        try:
+            d = date(year, month, day)
+        except ValueError:
+            return
+        take(m, d, d + timedelta(days=1))
+
+    for m in re.finditer(r"\b(20\d\d)-(\d\d)-(\d\d)\b", low):
+        if free(m):
+            take_day(m, int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    for m in re.finditer(
+        rf"\b(\d{{1,2}})(?:st|nd|rd|th)?\s+(?:of\s+)?({_MONTH_WORDS})\.?,?\s+(20\d\d)\b", low
+    ):
+        if free(m):
+            take_day(m, int(m.group(3)), _MONTH_NUMBER[m.group(2)], int(m.group(1)))
+    for m in re.finditer(
+        rf"\b({_MONTH_WORDS})\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?,?\s+(20\d\d)\b", low
+    ):
+        if free(m):
+            take_day(m, int(m.group(3)), _MONTH_NUMBER[m.group(1)], int(m.group(2)))
+    # An abbreviated month needs its year: "Dec 2025" (the full names are handled further down).
+    for m in re.finditer(rf"\b({'|'.join(_MONTH_ABBR)})\.?\s+(20\d\d)\b", low):
+        if free(m):
+            start = date(int(m.group(2)), _MONTH_ABBR[m.group(1)], 1)
+            take(m, start, _add_months(start, 1))
 
     # Quarters with an explicit year: "Q3 2026", "Q3 of 2026", "2026 Q3".
     for m in re.finditer(r"\bq([1-4])\s*(?:of\s+|-|,\s*)?(20\d\d)\b", low):
@@ -326,7 +400,8 @@ def time_hints(text: str, as_of: date) -> list[TimeHint]:
         start = date(year, month, 1)
         take(m, start, _add_months(start, 1))
 
-    for m in re.finditer(r"\b(?:in|during|for|of|throughout|across)\s+(20\d\d)\b", low):
+    # A year is a hint only after a preposition that means "during": a bare "of 2026" is never one.
+    for m in re.finditer(r"\b(?:in|during|for|throughout|across)\s+(20\d\d)\b", low):
         # "Q3 in 2026" is the quarter, not the whole year: skip a year right next to another phrase.
         beside = any(-4 <= m.start() - e <= 4 or -4 <= s - m.end() <= 4 for s, e in spans)
         if free(m) and not beside:

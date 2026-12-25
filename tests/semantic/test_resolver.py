@@ -156,6 +156,17 @@ def test_outside_the_data_matches_nothing() -> None:
         ("March 2026", date(2026, 3, 1), date(2026, 4, 1)),
         ("in December", date(2025, 12, 1), date(2026, 1, 1)),  # the latest complete December
         ("in may", date(2026, 5, 1), date(2026, 6, 1)),
+        ("in the third quarter of 2026", date(2026, 7, 1), date(2026, 10, 1)),
+        ("in the fourth quarter 2025", date(2025, 10, 1), date(2026, 1, 1)),
+        ("in the first half of 2026", date(2026, 1, 1), date(2026, 7, 1)),
+        ("in the second half of 2025", date(2025, 7, 1), date(2026, 1, 1)),
+        ("in H2 2026", date(2026, 7, 1), date(2027, 1, 1)),
+        ("on 1 March 2026", date(2026, 3, 1), date(2026, 3, 2)),
+        ("on March 5, 2026", date(2026, 3, 5), date(2026, 3, 6)),
+        ("on 5th of March 2026", date(2026, 3, 5), date(2026, 3, 6)),
+        ("on 2026-03-05", date(2026, 3, 5), date(2026, 3, 6)),
+        ("in Dec 2025", date(2025, 12, 1), date(2026, 1, 1)),
+        ("in Sept. 2025", date(2025, 9, 1), date(2025, 10, 1)),
     ],
 )
 def test_time_phrases_resolve_against_the_as_of_date(text: str, start: date, end: date) -> None:
@@ -165,6 +176,15 @@ def test_time_phrases_resolve_against_the_as_of_date(text: str, start: date, end
 
 def test_may_the_verb_is_not_a_month() -> None:
     assert resolve_question("may I see parcels by region").time_hints == []
+
+
+def test_a_bare_year_after_of_is_not_a_hint() -> None:
+    assert resolve_question("what is the total of 2026 parcels").time_hints == []
+
+
+def test_a_long_phrase_gives_one_hint_with_its_own_text() -> None:
+    r = resolve_question("How many parcels were deposited in the third quarter of 2026?")
+    assert [h.phrase for h in r.time_hints] == ["third quarter of 2026"]
 
 
 def test_q3_in_2026_is_one_hint_not_two() -> None:

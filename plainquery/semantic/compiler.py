@@ -242,6 +242,44 @@ def _from_clause(
     return tree
 
 
+def _bucket_start(d: date, grain: str) -> date:
+    month = d.month if grain == "month" else 3 * ((d.month - 1) // 3) + 1
+    return date(d.year, month, 1)
+
+
+def _next_bucket(start: date, grain: str) -> date:
+    years, month0 = divmod(start.month - 1 + (1 if grain == "month" else 3), 12)
+    return date(start.year + years, month0 + 1, 1)
+
+
+def _partial_bucket_notes(tr: TimeRange, grain: str) -> list[str]:
+    """Name a first or last row that covers only part of its month or quarter.
+
+    date_trunc labels a row with the start of its period, so a range that starts or ends inside a
+    period gives a row that looks complete and is not."""
+    if grain not in ("month", "quarter"):
+        return []
+    first = _bucket_start(tr.from_, grain)
+    last = _bucket_start(tr.to - timedelta(days=1), grain)
+    notes: list[str] = []
+    if first == last:
+        if tr.from_ != first or tr.to != _next_bucket(first, grain):
+            notes.append(
+                f"Partial {grain}: the row for {first} covers only {tr.from_} to {tr.to} (exclusive)."
+            )
+        return notes
+    if tr.from_ != first:
+        notes.append(
+            f"Partial {grain}: the first row ({first}) covers only {tr.from_} to "
+            f"{_next_bucket(first, grain)} (exclusive)."
+        )
+    if tr.to != _next_bucket(last, grain):
+        notes.append(
+            f"Partial {grain}: the last row ({last}) covers only {last} to {tr.to} (exclusive)."
+        )
+    return notes
+
+
 def _snapshot_notes(period_end: date) -> str:
     return f"Point in time: evaluated on the last local day of the range, {period_end}."
 
@@ -361,6 +399,7 @@ def compile_query(
             f"Local {model.timezone} {what} from {tr.from_} (inclusive) to {tr.to} "
             f"(exclusive)" + (f", one row per {grain}." if grain != "none" else ".")
         )
+        notes += _partial_bucket_notes(tr, grain)
     else:
         notes.append(f"No time range given: all data up to the as-of date {as_of}.")
     if metric.time_mode == "params":
