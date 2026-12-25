@@ -62,6 +62,38 @@ jobs:
           git diff --exit-code -- evals/results/deterministic.json
 
       # Everything except tests that need a real model. Heavy data tests build into temp folders.
-      # The browser smoke test is not part of CI.
+      # The browser smoke test runs in the `browser` job.
       - name: Tests
         run: env -u PYTHONHASHSEED uv run --no-sync pytest -m "not model"
+
+  # Drives the four screens in Chrome at 360 px and 1280 px under the site's Content-Security-Policy.
+  # Exit code 2 means Chrome, playwright-core or the server could not start: the job then fails
+  # too, because a skipped browser test would hide a broken page.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.13.5"
+          enable-cache: true
+
+      - name: Python 3.12 and locked dependencies
+        run: |
+          uv python install 3.12
+          uv sync --frozen
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: playwright-core (the Chrome on the runner is used, nothing is downloaded)
+        run: npm install --prefix "$RUNNER_TEMP/pw" --no-save --no-audit --no-fund playwright-core@1.66.1
+
+      - name: Browser smoke test
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          PLAINQUERY_PYTHON: ${{ github.workspace }}/.venv/bin/python
+        run: node tests/browser/smoke.mjs
