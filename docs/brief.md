@@ -42,7 +42,7 @@ Ambiguous words that must trigger a question, not a guess: "active lockers" (in 
 
 ## Baseline
 
-Analyst turnaround of about one day per request and no shared definitions. The repository's own baseline is the evaluation of an assistant without the semantic layer (arms B and C) against the governed arm (A), on a 27-case gold set. Results are described, not claimed as a win.
+Analyst turnaround of about one day per request and no shared definitions. The repository's own baseline is the evaluation of an assistant without the semantic layer (arm B) against the governed arm (A). The gold set has 27 cases. The model evaluation ran on 14 of them, one model and one run per case, because of the spend cap. A third arm (B with the metric definitions pasted in) was planned and not run. Results are described, not claimed as a win.
 
 ## Success measures (all rerunnable commands)
 

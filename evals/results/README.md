@@ -18,7 +18,7 @@ Every number below comes from the files in this folder (`model-2026-12-25-govern
 | Cases (n = 14) | 14 of the 27 gold cases, the same 14 in A and B |
 | Total spent on real model calls in the project | US$3.8554 of US$5.00 (`spend.json`) |
 
-The Messages API driver was not used for any number here. The prompt hash of arm A, 7b9e703c7bddc69e, is the one the recorded runs R1 to R3 used, and it did not change between the first and the last scored call.
+The Messages API driver was not used for any number here. The prompt hash of arm A, 7b9e703c7bddc69e, is the one the three recorded runs used, and it did not change between the first and the last scored call.
 
 ## Cuts, stated plainly
 
@@ -185,7 +185,7 @@ Every score above was produced with the claim checker (`plainquery/agent/verify.
 
 - **The stricter checker cannot be run on the stored answers.** The result files keep per case the SQL that ran, the outcome kind and the score, not the final answer text or its claims (0 of the 22 answers in the two files have text stored). So how many of the 22 answers the stricter checker would have rejected is unknown. The scorer does not read the words of an answer: it compares a stored result set with the gold. But it chooses which result to score from the final answer's claims, and a stricter checker can send an answer back for repair or withhold it, so whether the scores would be the same under the stricter checker is unknown.
 - **No stored query was cut by the limit.** All 27 stored SQL texts were run again on the hosted data. The largest result has 8 rows. None returned the limit of 200 rows, so none of the scored results was a cut one.
-- The three recorded runs (R1 to R3) replay against the stricter checker with every tool result matching the recording, and the prompt hash stayed 7b9e703c7bddc69e (the system prompt and the tool specs were not changed).
+- The three recorded runs replay against the stricter checker with every tool result matching the recording, and the prompt hash stayed 7b9e703c7bddc69e (the system prompt and the tool specs were not changed).
 
 ## Rerun it
 
