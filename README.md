@@ -28,10 +28,10 @@ Not built, not tested, or weaker than it sounds:
 - **There is no Dockerfile.** Docker is not installed on the build machine and an untested Dockerfile would be a guess.
 - **Vercel behaviour is only partly verified.** Not verified here: that `data/larkbox.duckdb` is bundled and opens read-only on the platform, that `public/` is served next to the function, which dependency groups the platform installs, and the cold-start time. A local copy of the bundle without the excluded files is served by the tests; that is not the platform.
 - **Rate limiting is best effort.** Nothing in the process limits requests. One platform rate-limit rule is added by hand after deploy.
-- **The data manifest was made on Windows.** The Linux check is the CI run on Ubuntu (`tests/data/test_generate.py`). The run for commit `b0f9104` passed it. The GitHub Actions run is the evidence; no Linux machine was used by hand.
+- **The data manifest was made on Windows.** The Linux check is the CI run on Ubuntu (`tests/data/test_generate.py`). The newest green run, for commit `8d1c409`, passed it (both CI jobs: tests and browser). The GitHub Actions run is the evidence; no Linux machine was used by hand.
 - **The eval is weak evidence.** One run per case per arm, on a subset of the gold set, with one model. A difference of a few cases is noise.
 - **Claim verification proves where numbers come from, not that the answer is right.** It shows that each number is a cell of a result set or a computed derivation. It cannot tell whether the query answered the question. The gold set measures that. There are also known gaps in the verifier and the compiler (see Limits).
-- The browser test of the four screens (`tests/browser/smoke.mjs`) runs in its own CI job on Ubuntu with the Chrome that the runner has, and by hand on Windows. It checks layout at 360 px and 1280 px, the console, the main paths and the site's Content-Security-Policy. It does not check contrast with a tool or the deployed site.
+- The browser test of the four screens (`tests/browser/smoke.mjs`) runs in its own CI job on Ubuntu with the Chrome that the runner has, and by hand on Windows. It checks layout at 360 px and 1280 px, the console, the main paths and the site's Content-Security-Policy. It does not check contrast with a tool. It passed on Ubuntu in the same run.
 - The hook has been tested as a subprocess and by its command line, not inside a live Claude Code session. No screen reader was used.
 
 ## Architecture

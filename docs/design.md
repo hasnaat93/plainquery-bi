@@ -18,7 +18,7 @@ A manager asks a question about the parcel network in plain words. The answer mu
 
 **Hosted data file without the restricted column.** The cost is that the guard's restricted-column logic cannot be exercised against the hosted file. It is tested against the full build instead (`tests/guard/test_corpus.py`, `tests/data/test_no_pii_in_hosted.py`).
 
-**Integer-only generator.** The synthetic data is generated with `random.Random(f"{SEED}/{table}")`, using only `randrange` and integer arithmetic after every sampling decision, so Windows and Linux produce the same rows. Per-table digests are stored in `data/MANIFEST.json`. The manifest was produced on Windows. CI rebuilds the dataset on Ubuntu and compares it with the manifest and the ground-truth file. The run for commit `b0f9104` passed the data tests there. `data/GROUND_TRUTH.json` holds exact counts the generator records while planting traps, a second route to the truth that uses no SQL.
+**Integer-only generator.** The synthetic data is generated with `random.Random(f"{SEED}/{table}")`, using only `randrange` and integer arithmetic after every sampling decision, so Windows and Linux produce the same rows. Per-table digests are stored in `data/MANIFEST.json`. The manifest was produced on Windows. CI rebuilds the dataset on Ubuntu and compares it with the manifest and the ground-truth file. The run for commit `8d1c409` passed the data tests there. `data/GROUND_TRUTH.json` holds exact counts the generator records while planting traps, a second route to the truth that uses no SQL.
 
 **Eleven planted traps, each with a gold case and a naive query.** Test sites, redeliveries, right censoring, local versus UTC day, decommissioned lockers, `status` text that disagrees with the door sensor, an ambiguous word ("active"), a campus summer dip (the real signal of the main scenario), declared versus compartment size, injection text in data, and a median/mean gap. The deterministic eval proves each trap is real: the naive SQL returns a different result set from the gold SQL.
 
@@ -128,6 +128,6 @@ These gaps are known and not fixed. They are listed here so a reader does not ha
 - Docker is not installed on the build machine, so there is no Dockerfile.
 - On Vercel, these are not verified here: that `data/larkbox.duckdb` is bundled and opens read-only from the function filesystem, that `public/` is served next to the function, which dependency groups the platform installs, and the cold-start time. A local copy of the bundle without the excluded files was served; that is not the same thing.
 - Rate limiting depends on one platform rule added by hand after deploy. Nothing in the process limits requests.
-- The data manifest was made on Windows. The Linux check is the CI run (AC1). It passed for commit `b0f9104`; this document does not claim anything about later runs.
+- The data manifest was made on Windows. The Linux check is the CI run (AC1). It passed for commit `8d1c409`; this document does not claim anything about later runs.
 - The hook has been run as a subprocess and by its command line, not inside a live Claude Code session.
 - No screen reader was used. Only Chrome stable was used for the browser checks.
