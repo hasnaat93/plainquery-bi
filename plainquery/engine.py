@@ -81,16 +81,28 @@ class ExecutionResult(BaseModel):
     profile: str
 
 
+_MAX_SAFE_INT = 2**53  # the largest integer a double holds exactly
+
+
 def to_json_value(value: Any) -> JsonValue:
-    """Convert one DuckDB Python value to a JSON-safe scalar. Exotic values become strings."""
+    """Convert one DuckDB Python value to a JSON-safe scalar. Exotic values become strings.
+
+    A browser reads every JSON number as a double, so an integer beyond 2**53 or a decimal a double
+    cannot hold exactly is written as a string (the column type still says what it is). inf and nan
+    have no JSON form and become null, so a numeric column never holds text."""
     if value is None or isinstance(value, bool | str):
         return value
     if isinstance(value, int):
-        return value
+        return value if abs(value) <= _MAX_SAFE_INT else str(value)
     if isinstance(value, float):
-        return value if math.isfinite(value) else str(value)
+        return value if math.isfinite(value) else None
     if isinstance(value, Decimal):
-        return float(value)
+        if not value.is_finite():
+            return None
+        as_float = float(value)
+        return (
+            as_float if math.isfinite(as_float) and Decimal(repr(as_float)) == value else str(value)
+        )
     if isinstance(value, datetime | date | dtime):
         return value.isoformat()
     return str(value)

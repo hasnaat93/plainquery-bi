@@ -60,8 +60,8 @@ def test_values_become_json_safe_scalars(db: Database) -> None:
     assert isinstance(row["iv"], str) and "1" in row["iv"]
     assert isinstance(row["l"], str) and isinstance(row["st"], str)
     assert row["t"] == "01:02:03"
-    assert row["h"] == 170141183460469231731687303715884105727
-    assert row["nan"] == "nan"
+    assert row["h"] == "170141183460469231731687303715884105727"  # beyond 2**53: a string
+    assert row["nan"] is None
     json.dumps(rs.model_dump(mode="json"), allow_nan=False)
 
 
@@ -85,7 +85,7 @@ def test_to_json_value_unit_cases() -> None:
     assert to_json_value(decimal.Decimal("2.25")) == 2.25
     assert to_json_value(dt.datetime(2026, 1, 2, 3, 4, 5)) == "2026-01-02T03:04:05"
     assert to_json_value(dt.date(2026, 1, 2)) == "2026-01-02"
-    assert to_json_value(float("inf")) == "inf"
+    assert to_json_value(float("inf")) is None
     assert to_json_value(b"ab") == "b'ab'"
     assert to_json_value(dt.timedelta(days=1)) == "1 day, 0:00:00"
 

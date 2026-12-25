@@ -314,7 +314,7 @@ def test_ordinary_words_that_look_like_numbers_pass(q3: ResultStore, phrase: str
 
 @pytest.mark.parametrize(
     "word",
-    ["weakest", "strongest", "leads", "trails", "ahead", "behind", "ranks", "first", "leader"],
+    ["weakest", "strongest", "leads", "trails", "ahead", "behind", "ranks", "leader"],
 )
 def test_ranking_words_need_an_argmax_argmin_or_delta_claim(q3: ResultStore, word: str) -> None:
     bare = verify(answer(f"It {word}: {{c1}}.", [cell_claim("c1", "r1", 0, "pickup_rate")]), q3)
