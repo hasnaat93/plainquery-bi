@@ -2,7 +2,7 @@
   "framework": "fastapi",
   "functions": {
     "app/main.py": {
-      "maxDuration": 15,
+      "maxDuration": 30,
       "excludeFiles": "{tests/**,evals/**,docs/**,.github/**,.claude/**}"
     }
   },

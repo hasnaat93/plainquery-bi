@@ -323,14 +323,14 @@ def test_ac19_run_a_query_the_database_rejects_is_a_clean_422(client: TestClient
 
 def test_ac19_run_stops_a_heavy_allowed_query_at_the_timeout(client: TestClient) -> None:
     """A self-join on a low-cardinality column passes the guard (it has a join condition) and
-    would run for minutes. The 3 s timer must stop it and the API must say so."""
+    would run for minutes. The timer must stop it and the API must say so."""
     sql = "SELECT count(*) FROM parcels a JOIN parcels b ON a.parcel_size = b.parcel_size"
     assert client.post("/api/guard", json={"sql": sql}).json()["ok"] is True
     started = time.perf_counter()
     r = client.post("/api/run", json={"sql": sql})
     took = time.perf_counter() - started
     err = assert_error(r, 408, "timeout")
-    assert err["message"] == "Stopped at 3 s"
+    assert err["message"] == f"Stopped at {config.LIVE.timeout_s:g} s"
     assert took < config.LIVE.timeout_s + config.TIMEOUT_GRACE_S + 2.0
     # The server is still healthy afterwards.
     assert client.get("/api/health").json()["ok"] is True

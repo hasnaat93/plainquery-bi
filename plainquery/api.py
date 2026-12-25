@@ -105,7 +105,7 @@ def _status_for(exc: PlainqueryError) -> int:
     if isinstance(exc, GuardRejected | SemanticError):
         return 422
     if isinstance(exc, QueryTimeout):
-        return 408  # code `timeout` (3 s timer) or `busy` (no free query slot)
+        return 408  # code `timeout` (the profile timer) or `busy` (no free query slot)
     if isinstance(exc, QueryMemoryExceeded | TimestamptzResult | DatabaseError):
         return 422
     return 500  # includes DatabaseUnavailable and RecordingError, which keep their own code

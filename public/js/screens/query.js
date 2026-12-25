@@ -75,7 +75,7 @@ export function errorView(err, { onRetry, label = 'This could not be run' } = {}
   const code = err?.code ?? 'error';
   const detail = err?.detail ?? {};
   if (code === 'timeout') {
-    const seconds = Number(/(\d+)\s*s\b/.exec(err.message ?? '')?.[1] ?? 3);
+    const seconds = Number(/(\d+)\s*s\b/.exec(err.message ?? '')?.[1] ?? 6);
     return timeoutNote({ seconds });
   }
   if (code === 'guard_rejected' && Array.isArray(detail.reasons)) return verdictStrip({ ok: false, reasons: detail.reasons });

@@ -71,7 +71,7 @@ def test_vercel_json_never_excludes_what_the_hosted_app_reads() -> None:
         assert not is_excluded(f"{needed}/x", patterns), f"{needed}/ must stay in the bundle"
     cfg = json.loads((config.ROOT / "vercel.json").read_text(encoding="utf-8"))
     assert cfg["framework"] == "fastapi", "without it every /api route is a 404 on Vercel"
-    assert cfg["functions"]["app/main.py"]["maxDuration"] == 15
+    assert cfg["functions"]["app/main.py"]["maxDuration"] == 30
     ignore = (config.ROOT / ".gitignore").read_text(encoding="utf-8")
     assert "larkbox.duckdb\n" not in ignore.replace("*.duckdb.", "")
 

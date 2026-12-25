@@ -5,7 +5,7 @@
  *   loadingRows({ rows, label })          skeleton rows; role status, announced as loading
  *   errorState({ message, onRetry, title }) role alert with a "Try again" button when onRetry is given
  *   emptyState(text)                      plain empty message
- *   timeoutNote({ seconds })              "Stopped at 3 s. ..." note
+ *   timeoutNote({ seconds })              "Stopped at 6 s. ..." note
  *   truncatedNote({ shown, total, limit }) "500 of 4,812 rows" or, without a total, "first 500 rows"
  */
 import { h } from './dom.js';
@@ -49,7 +49,7 @@ export function emptyState(text) {
  * @param {{seconds?: number}} [opts]
  * @returns {HTMLElement}
  */
-export function timeoutNote({ seconds = 3 } = {}) {
+export function timeoutNote({ seconds = 6 } = {}) {
   return h('p', { class: 'note note--warn', role: 'status' }, `Stopped at ${seconds} s. The query ran past the time limit, so there is no result. Narrow the date range or add a filter.`);
 }
 

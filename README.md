@@ -150,7 +150,7 @@ MCP for Claude Code: `.mcp.json` registers `uv run --no-sync python -m plainquer
 
 These are known and not fixed.
 
-- The guard's cost check is syntactic. A self-join on a non-key column runs until the 3 s timer stops it.
+- The guard's cost check is syntactic. A self-join on a non-key column runs until the 6 s timer stops it.
 - A small set of metrics on one invented dataset. This is a demonstration, not a product.
 
 More detail on these and on the design decisions, including what went wrong while building, is in [`docs/design.md`](docs/design.md).

@@ -62,7 +62,8 @@ class Profile:
     timeout_s: float
 
 
-LIVE = Profile("live", max_rows=500, timeout_s=3.0)
+# The slowest governed metric takes about 3 s on the hosted function, so 3 s was too tight.
+LIVE = Profile("live", max_rows=500, timeout_s=6.0)
 AGENT = Profile("agent", max_rows=1000, timeout_s=5.0)
 EVAL = Profile("eval", max_rows=1000, timeout_s=8.0)
 PROFILES: dict[str, Profile] = {p.name: p for p in (LIVE, AGENT, EVAL)}
