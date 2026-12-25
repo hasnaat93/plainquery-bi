@@ -1,0 +1,45 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(uv run pytest)",
+      "Bash(uv run pytest *)",
+      "Bash(plainquery lint)",
+      "Bash(plainquery lint *)",
+      "Bash(python -m plainquery.cli lint)",
+      "Bash(python -m plainquery.cli lint *)",
+      "Bash(python -m pytest)",
+      "Bash(python -m pytest *)",
+      "Bash(python -m evals.run_deterministic)",
+      "Bash(python -m evals.run_deterministic *)",
+      "Bash(.venv/Scripts/python -m pytest *)",
+      "Bash(.venv/Scripts/python -m ruff check *)",
+      "Bash(.venv/Scripts/python -m ruff format --check *)",
+      "Bash(.venv/Scripts/python -m mypy)",
+      "Bash(.venv/Scripts/python -m plainquery.cli lint *)",
+      "Bash(.venv/Scripts/python -m plainquery.cli lint)",
+      "Bash(.venv/Scripts/python -m evals.run_deterministic *)",
+      "Bash(.venv/Scripts/python -m evals.run_deterministic)",
+      "Bash(uv run --no-sync pytest *)",
+      "Bash(uv run --no-sync python -m pytest *)"
+    ],
+    "deny": [
+      "Read(./.env*)",
+      "Bash(cat .env*)",
+      "Bash(cat ./.env*)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --no-sync --project \"$CLAUDE_PROJECT_DIR\" python \"$CLAUDE_PROJECT_DIR/.claude/hooks/lint_semantic.py\"",
+            "timeout": 120
+          }
+        ]
+      }
+    ]
+  }
+}
