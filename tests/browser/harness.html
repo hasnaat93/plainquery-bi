@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>plainquery UI harness</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/components.css">
+</head>
+<body>
+  <!-- Test page for tests/browser/harness.mjs. Renders every shared component with fixtures. Not shipped. -->
+  <header class="topbar">
+    <a class="brand" href="#top"><span class="brand__mark" data-mark></span><span class="brand__name">plainquery</span></a>
+    <span class="topbar-note">synthetic data: Larkbox, a fictional parcel-locker operator</span>
+    <nav aria-label="Main"><a href="#top" aria-current="page">Home</a><a href="#top">Query</a></nav>
+  </header>
+  <main id="app" tabindex="-1">
+    <h1 class="page-title">Component harness</h1>
+    <div id="root" class="stack"></div>
+  </main>
+  <footer>Portfolio project by Hasnat Ahmed · synthetic data · source on GitHub</footer>
+  <script type="module">
+    import { h, announce } from '/js/lib/dom.js';
+    import { doorBankMark, verdictDoor } from '/js/lib/doorbank.js';
+    import { verdictStrip, verdictUnavailable, verdictPending } from '/js/lib/verdict.js';
+    import { dataTable } from '/js/lib/datatable.js';
+    import { barChart, lineChart, chartFigure } from '/js/lib/charts.js';
+    import { sqlBox, copyButton } from '/js/lib/sqlbox.js';
+    import { recordedBadge, liveCheckMark } from '/js/lib/badges.js';
+    import { definitionCard } from '/js/lib/definition-card.js';
+    import { loadingRows, errorState, emptyState, timeoutNote, truncatedNote } from '/js/lib/states.js';
+
+    const root = document.getElementById('root');
+    const section = (id, title, ...kids) => h('section', { class: 'stack-s', id }, h('h2', { class: 'label' }, title), ...kids);
+
+    document.querySelector('[data-mark]').append(doorBankMark());
+    window.__sqlCalls = [];
+    window.__retryCount = 0;
+
+    const accepted = { ok: true, reasons: [], statement_hash: '7f3a91c2', limit_note: 'LIMIT added: 501', tables: ['parcels'], columns: [], functions: [], normalized_sql: 'SELECT 1' };
+    const rejected = {
+      ok: false,
+      statement_hash: null,
+      reasons: [
+        { code: 'multiple_statements', message: 'Only one statement is allowed; this text has 2.', fragment: 'SELECT 1; DROP TABLE parcels', hint: 'Remove everything after the first semicolon.' },
+        { code: 'restricted_column', message: 'The column recipient_hash is restricted and cannot be read.', fragment: 'recipient_hash', hint: 'Use parcel_id or locker_id instead.' },
+        { code: 'function_not_allowed', message: 'The function read_csv is not on the allow-list.', fragment: "read_csv('/etc/passwd_with_a_very_long_name_that_must_wrap_inside_the_box_and_not_widen_the_page_at_all')", hint: null },
+      ],
+    };
+
+    root.append(
+      section('verdicts', 'Verdicts',
+        verdictStrip(accepted, { limit: 500 }),
+        verdictStrip(rejected, { limit: 500 }),
+        verdictUnavailable(),
+        verdictPending(),
+        verdictDoor({ ok: false, reasonCodes: ['a_code', 'b_code', 'c_code', 'd_code', 'e_code'] })),
+      section('tables', 'Tables',
+        dataTable({
+          caption: 'Pickup rate by site, 12 rows',
+          columns: [
+            { name: 'site_name', label: 'Site' },
+            { name: 'parcels', label: 'Parcels', unit: 'count' },
+            { name: 'pickup_rate', label: 'Pickup rate', unit: 'ratio' },
+            { name: 'avg_dwell', label: 'Dwell', unit: 'hours' },
+            { name: 'locker_id', label: 'Locker' },
+          ],
+          rows: Array.from({ length: 12 }, (_, i) => [`Site number ${i + 1}`, 1200 + i * 137, 0.9 - i * 0.0173, 4.3 + i * 0.5, `LK-${4000 + i}`]),
+          truncatedNote: truncatedNote({ shown: 12, total: 4812 }),
+        }),
+        dataTable({
+          caption: 'A wide table',
+          columns: Array.from({ length: 12 }, (_, i) => ({ name: `c${i}`, label: `Column ${i + 1}`, unit: i % 2 ? 'count' : null })),
+          rows: [Array.from({ length: 12 }, (_, i) => (i % 2 ? 1000000 + i : `value ${i} with some text`))],
+        })),
+      section('charts', 'Charts',
+        h('div', { id: 'bar-holder' }),
+        h('div', { id: 'line-holder' }),
+        chartFigure('bar', { title: 'Parcels per site type', categories: ['Residential block', 'Campus', 'Office park', 'A very long site type name that must be cut short because it is far wider than the label column of the chart allows at any width'], series: [{ name: 'Parcels', values: [5200, 3100, 2750, 400] }], unit: 'count', categoryLabel: 'Site type' }),
+        chartFigure('line', { title: 'Utilisation by month', x: ['2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'], series: [{ name: 'Residential', values: [0.41, 0.44, 0.47, 0.52, 0.5, 0.55, 0.58, 0.57, 0.6, 0.63, 0.61, 0.66] }, { name: 'Campus', values: [0.3, 0.33, 0.36, 0.31, 0.28, 0.2, 0.18, 0.22, 0.4, 0.46, 0.49, 0.52] }, { name: 'Office', values: [0.5, 0.51, 0.52, 0.5, 0.49, 0.5, null, 0.52, 0.52, 0.53, 0.54, 0.54] }], unit: 'ratio', categoryLabel: 'Month' })),
+      section('sql', 'SQL box',
+        sqlBox({ value: "SELECT site_id,\n       count(*) AS parcels\nFROM parcels\nGROUP BY 1", onChange: (v) => window.__sqlCalls.push(v), id: 'sql-main' }),
+        h('div', { class: 'row' }, copyButton(() => 'SELECT 42 AS answer'), h('span', { class: 'note' }, 'copy test'))),
+      section('badges', 'Provenance and definitions',
+        recordedBadge({ driver: 'claude-code', model: 'claude-opus-5-6', date: '2026-12-20', runsMade: 2, runsDiscarded: 1 }),
+        h('p', {}, 'Tool step ', liveCheckMark()),
+        definitionCard({
+          ref: { id: 'pickup_rate', name: 'Pickup rate', version: 1, owner: 'Customer operations', unit: 'ratio', definition_hash: '0123456789abcdef0123456789abcdef' },
+          description: 'Share of parcels collected by the recipient.',
+          grain: 'one row per parcel',
+          synonyms: [],
+          expression: "count(*) FILTER (WHERE status = 'collected') / count(*)",
+          base: 'parcels',
+          filters_applied: [{ name: 'real_sites', predicate: 'site.is_test = false', reason: 'Test sites are not real customers.' }],
+          time_dimension: 'deposited_at',
+          dimensions: [],
+          caveats: ['Parcels still in a locker are counted in the denominator.'],
+        })),
+      section('states', 'States',
+        loadingRows({ rows: 3 }),
+        errorState({ message: 'The server could not be reached.', onRetry: () => { window.__retryCount += 1; } }),
+        emptyState('No recordings were found.'),
+        timeoutNote({ seconds: 3 }),
+        h('button', { type: 'button', class: 'btn', id: 'announce-btn', onClick: () => announce('Announced') }, 'Announce'),
+        h('button', { type: 'button', class: 'btn', disabled: true }, 'Run (disabled)'),
+        h('button', { type: 'button', class: 'btn btn--quiet' }, 'Quiet button'),
+        h('a', { href: '#top' }, 'A text link')),
+    );
+    barChart(document.getElementById('bar-holder'), { title: 'Pickup rate by site type', categories: ['Residential', 'Campus', 'Office'], series: [{ name: '2026 Q1', values: [0.873, 0.91, 0.842] }, { name: '2026 Q2', values: [0.88, 0.905, 0.85] }], unit: 'ratio' });
+    lineChart(document.getElementById('line-holder'), { title: 'Dwell hours by month', x: ['Jan', 'Feb', 'Mar', 'Apr'], series: [{ name: 'Dwell', values: [5.2, 6.1, 4.8, 5.5] }], unit: 'hours' });
+    window.__ready = true;
+  </script>
+</body>
+</html>

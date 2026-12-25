@@ -1,0 +1,81 @@
+/*
+ * Query screen, and the pieces Home reuses (chips, result block). Tokens come from tokens.css.
+ * Shared components (panel, verdict, table, sqlbox, states) are in components.css and are not
+ * changed here; the rules below only add what these two screens need.
+ */
+
+/* Chips: group-by choices, claim chips, option buttons. A pressed chip is filled. */
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+button.chip[aria-pressed="true"],
+button.chip[aria-expanded="true"] { background: var(--ink); color: var(--page); border-color: var(--ink); }
+button.chip[aria-pressed="true"]:hover,
+button.chip[aria-expanded="true"]:hover { background: var(--steel); border-color: var(--steel); }
+button.chip:disabled { color: var(--steel); background: var(--page); border-color: var(--line); cursor: not-allowed; }
+
+/* Builder: a <details> on a phone, always open from 960 px */
+.q-builder { padding: 0; align-self: start; }
+.q-builder > summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: var(--space-3);
+  cursor: pointer;
+  min-height: 2.75rem;
+  list-style: none;
+}
+.q-builder > summary::-webkit-details-marker { display: none; }
+.q-builder > summary::after {
+  content: "Show";
+  align-self: flex-start;
+  font-size: var(--text-s);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+.q-builder[open] > summary::after { content: "Hide"; }
+.q-builder__summary-text { font-size: var(--text-s); overflow-wrap: anywhere; }
+.q-builder__body { padding: 0 var(--space-3) var(--space-3); }
+@media (min-width: 60rem) {
+  .q-builder > summary { display: none; }
+  .q-builder__body { padding-top: var(--space-3); }
+}
+.q-fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: var(--space-2); }
+.q-fieldset legend { padding: 0; margin-bottom: var(--space-1); }
+.q-check { display: flex; align-items: center; gap: var(--space-2); min-height: 2.5rem; }
+.q-check input { width: 1.25rem; height: 1.25rem; accent-color: var(--accept); }
+.q-range { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.q-filter { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-2); align-items: center; }
+.q-filter input { grid-column: 1 / -1; width: 100%; }
+.q-filter select { width: 100%; }
+.q-message { color: var(--reject); }
+.q-message:empty { display: none; }
+select:disabled, input:disabled { color: var(--steel); background: var(--page); border-color: var(--line); }
+
+/* Result column */
+.q-result-col { min-width: 0; }
+.q-sql-head { justify-content: space-between; }
+.q-sql-head h2 { margin: 0; }
+.q-sql-pre {
+  margin-top: var(--space-2);
+  padding: var(--space-2);
+  background: var(--page);
+  border: 1px solid var(--line);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 18rem;
+  overflow: auto;
+}
+.q-notes { padding-left: 1.1rem; }
+.q-notes:empty { display: none; }
+.q-stale { margin-top: 0; margin-bottom: var(--space-2); }
+.q-result-host { min-width: 0; }
+.q-result { min-width: 0; display: grid; gap: var(--space-3); }
+.q-result__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.q-facts { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); color: var(--steel); font-size: var(--text-s); font-weight: 600; }
+.q-flag { color: var(--ink); background: var(--tape); border: 1px solid var(--ink); padding: 0 0.4rem; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.6875rem; line-height: 1.5; }
+.q-actions { margin: 0; }
+.q-single { display: flex; flex-direction: column; gap: var(--space-1); border: 1px solid var(--line); border-left: 4px solid var(--ink); background: var(--panel); padding: var(--space-3); }
+.q-single__value { font-size: 2.5rem; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums; }
+.q-executed summary { cursor: pointer; font-size: var(--text-s); font-weight: 650; min-height: 1.75rem; }
+.q-compile-error:empty { display: none; }
+.q-def { min-width: 0; }

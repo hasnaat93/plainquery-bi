@@ -1,0 +1,51 @@
+/* Evals screen. Flat panels, 1 px hairlines, square corners. Loaded by screens/evals.js. */
+.screen[data-screen="evals"] .ev-lede { max-width: 46rem; margin-bottom: var(--space-3); font-weight: 650; }
+.screen[data-screen="evals"] .section-title { font-size: var(--text-l); line-height: 1.25; font-weight: 700; margin-bottom: var(--space-2); }
+.screen[data-screen="evals"] h3.section-title { font-size: var(--text-m); margin-top: var(--space-3); }
+.screen[data-screen="evals"] .ev-text { max-width: 46rem; margin-bottom: var(--space-2); overflow-wrap: anywhere; }
+.screen[data-screen="evals"] .ev-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+.screen[data-screen="evals"] .ev-section > * { margin: 0; min-width: 0; }
+.screen[data-screen="evals"] .ev-section > .section-title { margin-top: var(--space-2); }
+.screen[data-screen="evals"] .ev-section > .section-title:first-child { margin-top: 0; }
+.screen[data-screen="evals"] .ev-meta { margin-bottom: var(--space-1); }
+/* Case list: stacked on a phone, case on the left and one cell per arm on a wide screen */
+.screen[data-screen="evals"] .ev-cases { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+.screen[data-screen="evals"] .ev-case { border: 1px solid var(--line); padding: var(--space-2); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); min-width: 0; }
+.screen[data-screen="evals"] .ev-case__head { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); align-items: baseline; }
+.screen[data-screen="evals"] .ev-case__id { font-weight: 700; overflow-wrap: anywhere; }
+.screen[data-screen="evals"] .ev-case__cat { color: var(--steel); font-size: var(--text-s); }
+.screen[data-screen="evals"] .ev-case__arms { display: grid; gap: var(--space-2); grid-template-columns: minmax(0, 1fr); }
+.screen[data-screen="evals"] .ev-arm { border-left: 3px solid var(--steel); padding-left: var(--space-2); min-width: 0; }
+.screen[data-screen="evals"] .ev-arm[data-state="fail"] { border-left: 3px dashed var(--reject); }
+.screen[data-screen="evals"] .ev-arm[data-state="not-run"] { border-left-color: var(--line); color: var(--steel); }
+.screen[data-screen="evals"] .ev-arm__name { margin: 0; }
+.screen[data-screen="evals"] .ev-arm__result { font-weight: 700; overflow-wrap: anywhere; }
+.screen[data-screen="evals"] .ev-arm__meta { color: var(--steel); font-size: var(--text-s); }
+.screen[data-screen="evals"] .ev-arm__detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); margin-top: var(--space-1); font-size: var(--text-s); overflow-wrap: anywhere; }
+.screen[data-screen="evals"] .ev-arm details summary, .screen[data-screen="evals"] .ev-details summary { cursor: pointer; min-height: 2rem; display: list-item; padding: 0.25rem 0; }
+@media (min-width: 48rem) {
+  .screen[data-screen="evals"] .ev-case__arms { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 64rem) {
+  .screen[data-screen="evals"] .ev-case { grid-template-columns: 15rem minmax(0, 1fr); align-items: start; }
+  .screen[data-screen="evals"] .ev-case__head { flex-direction: column; gap: 0; }
+}
+.screen[data-screen="evals"] .ev-sql, .screen[data-screen="evals"] .ev-told__text, .screen[data-screen="evals"] .ev-reading__table {
+  background: var(--page);
+  border: 1px solid var(--line);
+  padding: var(--space-2);
+  font-size: var(--text-s);
+  overflow: auto;
+  max-width: 100%;
+  max-height: 24rem;
+}
+.screen[data-screen="evals"] .ev-sql, .screen[data-screen="evals"] .ev-reading__table { white-space: pre; }
+.screen[data-screen="evals"] .ev-told__text { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-mono); }
+.screen[data-screen="evals"] .ev-details { border-top: 1px solid var(--line); padding: var(--space-1) 0; }
+.screen[data-screen="evals"] .ev-details > * + * { margin-top: var(--space-2); }
+.screen[data-screen="evals"] .ev-told { display: grid; grid-template-columns: minmax(0, 1fr); }
+.screen[data-screen="evals"] .ev-reading__body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); max-width: 46rem; }
+.screen[data-screen="evals"] .ev-reading__list { margin: 0; }
+.screen[data-screen="evals"] .ev-reading__h { margin-top: var(--space-2); }
+.screen[data-screen="evals"] .ev-raw { margin-top: var(--space-3); }
+

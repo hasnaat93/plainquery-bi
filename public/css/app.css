@@ -1,6 +1,156 @@
-/* Stub shell styles by the lead; the UI shell order owns this file. */
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--page); color: var(--ink); font-family: var(--font-ui); font-variant-numeric: tabular-nums; }
-.topbar { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: baseline; padding: .75rem 1rem; border-bottom: 1px solid var(--line); background: var(--panel); }
-main { padding: 1rem; }
-footer { padding: 1rem; color: var(--steel); font-size: .875rem; }
+/* Shell: reset, page, header, footer, navigation, form controls, focus. Components live in components.css. */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: var(--text-m);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; }
+ul, ol { padding-left: 1.25rem; }
+img, svg { max-width: 100%; }
+a { color: var(--accept); text-underline-offset: 0.15em; }
+code, pre, .mono { font-family: var(--font-mono); font-size: 0.9em; }
+pre { margin: 0; }
+strong { font-weight: 650; }
+
+/* Small uppercase stencil labels, like door numbers */
+.label {
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--steel);
+}
+
+.sr-only {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Focus ring: 3 px tape plus a 1 px ink outline. The outline property survives forced colours. */
+:focus-visible {
+  outline: 3px solid var(--tape);
+  outline-offset: 0;
+  box-shadow: 0 0 0 4px var(--ink);
+}
+[tabindex="-1"]:focus { outline: none; box-shadow: none; }
+
+.skip-link {
+  position: absolute;
+  left: var(--space-2);
+  top: -4rem;
+  z-index: 10;
+  background: var(--panel);
+  color: var(--ink);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--ink);
+  font-weight: 650;
+}
+.skip-link:focus { top: var(--space-2); }
+
+/* Header */
+.topbar {
+  background: var(--ink);
+  color: var(--page);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-3);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--page);
+  text-decoration: none;
+  font-size: var(--text-l);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.brand:hover .brand__name { text-decoration: underline; text-underline-offset: 0.2em; }
+.topbar-note {
+  flex: 1 1 14rem;
+  color: var(--line);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.35;
+}
+.topbar nav { display: flex; flex-wrap: wrap; margin-left: auto; }
+.topbar nav a {
+  color: var(--page);
+  text-decoration: none;
+  padding: 0.6rem 0.8rem;
+  border-bottom: 2px solid transparent;
+  min-height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+}
+.topbar nav a:hover { border-bottom-color: var(--line); }
+.topbar nav a[aria-current="page"] { border-bottom-color: var(--page); font-weight: 700; }
+
+main {
+  flex: 1 0 auto;
+  width: 100%;
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: var(--space-3);
+}
+main[aria-busy="true"] { cursor: progress; }
+
+footer {
+  border-top: 1px solid var(--line);
+  padding: var(--space-3);
+  color: var(--steel);
+  font-size: var(--text-s);
+  text-align: center;
+}
+
+/* Buttons and fields */
+.btn {
+  font: inherit;
+  font-weight: 650;
+  color: var(--page);
+  background: var(--ink);
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  padding: 0.5rem 1rem;
+  min-height: 2.5rem;
+  cursor: pointer;
+}
+.btn:hover:not(:disabled) { background: var(--steel); border-color: var(--steel); }
+.btn:disabled { background: var(--page); color: var(--steel); border-color: var(--line); cursor: not-allowed; }
+.btn--quiet { background: var(--panel); color: var(--ink); border-color: var(--steel); }
+.btn--quiet:hover:not(:disabled) { background: var(--page); color: var(--ink); border-color: var(--ink); }
+.btn--small { min-height: 2rem; padding: 0.25rem 0.75rem; font-size: var(--text-s); }
+
+.field { display: flex; flex-direction: column; gap: var(--space-1); }
+select, input[type="text"], input[type="date"], input[type="search"] {
+  font: inherit;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--steel);
+  border-radius: 0;
+  padding: 0.4rem 0.6rem;
+  min-height: 2.5rem;
+  max-width: 100%;
+}
+
+@media (forced-colors: active) {
+  .btn { border: 1px solid ButtonText; }
+}

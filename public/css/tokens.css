@@ -1,4 +1,8 @@
-/* Design tokens from plan section 5. Contrast ratios are stated in the plan. */
+/*
+ * Design tokens, plan section 5. Colour values are fixed by the plan.
+ * Contrast (computed by tests/browser/harness.mjs from these values, WCAG 2.x):
+ * text pairs must reach 4.5:1, chart marks 3:1. Hairlines (--line) are decoration only.
+ */
 :root {
   --ink: #14202b;
   --steel: #3f4f5c;
@@ -11,6 +15,22 @@
   --series-1: #1f5a8a;
   --series-2: #c2570c;
   --series-3: #0b6b57;
+
   --font-ui: system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
+
+  --text-s: 0.8125rem;
+  --text-m: 1rem;
+  --text-l: 1.25rem;
+  --text-xl: 1.625rem;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+  --space-5: 2rem;
+
+  --door-ms: 150ms;
+  --max-width: 75rem;
+  color-scheme: light;
 }
