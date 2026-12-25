@@ -474,7 +474,7 @@ def test_ac07_tables_field_lists_base_tables_only() -> None:
 # --- (c) functions ---------------------------------------------------------------------------
 
 # The documented list, with one sample call for each.
-PLAN_FUNCTIONS = {
+LISTED_FUNCTIONS = {
     "count": "SELECT count(*) FROM parcels",
     "sum": "SELECT sum(pickup_attempts) FROM parcels",
     "avg": "SELECT avg(pickup_attempts) FROM parcels",
@@ -516,19 +516,19 @@ PLAN_FUNCTIONS = {
 }
 
 
-def test_ac07_plan_function_list_is_exactly_the_samples() -> None:
-    plan = _words(
+def test_ac07_listed_function_names_are_exactly_the_samples() -> None:
+    listed = _words(
         "count sum avg min max median quantile_cont quantile_disc arg_max arg_min string_agg "
         "round floor ceil abs coalesce nullif greatest least date_trunc date_part date_diff epoch "
         "timezone make_date strftime lower upper length concat substr trim row_number rank "
         "dense_rank lag lead ntile"
     )
-    assert sorted(PLAN_FUNCTIONS) == sorted(plan)
+    assert sorted(LISTED_FUNCTIONS) == sorted(listed)
 
 
-@pytest.mark.parametrize("name", sorted(PLAN_FUNCTIONS))
-def test_ac07_every_function_in_the_plan_list_is_accepted(name: str) -> None:
-    result = check_sql(PLAN_FUNCTIONS[name])
+@pytest.mark.parametrize("name", sorted(LISTED_FUNCTIONS))
+def test_ac07_every_listed_function_is_accepted(name: str) -> None:
+    result = check_sql(LISTED_FUNCTIONS[name])
     assert result.ok, [r.message for r in result.reasons]
     assert name in result.functions
 
@@ -550,9 +550,9 @@ def test_ac07_listed_functions_are_accepted_with_date_arguments_too(sql: str) ->
     assert result.ok, [r.message for r in result.reasons]
 
 
-def test_ac07_function_allow_list_is_nothing_more_than_the_plan_list() -> None:
+def test_ac07_function_allow_list_is_nothing_more_than_the_listed_functions() -> None:
     shown = set(FUNCTION_CLASS_NAMES.values()) | set(ANONYMOUS_FUNCTIONS)
-    assert shown == set(PLAN_FUNCTIONS)
+    assert shown == set(LISTED_FUNCTIONS)
 
 
 DENIED_FUNCTIONS = [

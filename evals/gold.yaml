@@ -564,7 +564,7 @@ cases:
       ORDER BY count(*) DESC, st.site_name
       LIMIT 5
     notes: >-
-      The plan example was "sites with most overdue parcels". The data has no overdue parcel (every
+      A first draft asked for "sites with most overdue parcels". The data has no overdue parcel (every
       resolved parcel was collected or returned), so the case asks for returned parcels. Ranks 3 and 4
       tie on the count, the cut between ranks 5 and 6 does not, so the set of five is well defined and
       the order is not compared.
