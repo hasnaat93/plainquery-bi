@@ -93,11 +93,18 @@ function stepList(replay) {
   return h('ol', { class: 'home-steps' }, items);
 }
 
+/** A warning block above the answer when the live tools or the prompts no longer match the recording. */
 function replayNotes(replay) {
   const notes = [];
   if (replay.diverged) notes.push('At least one tool result differs from what was recorded. The steps below say which.');
   if (replay.prompt_stale) notes.push('The prompts changed after this run was recorded. The recorded decisions are shown unchanged.');
-  return notes.length ? h('ul', { class: 'note home-notes' }, notes.map((n) => h('li', {}, n))) : null;
+  if (!notes.length) return null;
+  return h(
+    'div',
+    { class: 'home-warning', role: 'note', dataset: { testid: 'replay-warning' } },
+    h('p', { class: 'home-warning__title' }, h('span', { class: 'home-warning__icon', 'aria-hidden': 'true' }, '!'), 'Differs from the recording'),
+    notes.map((n) => h('p', { class: 'home-warning__text' }, n)),
+  );
 }
 
 function callLabels(replay, catalog) {
@@ -340,6 +347,8 @@ async function mountRecorded(host, ctx) {
           const view = otherView(items.get(id), replay, catalog, ctx);
           current = view;
           clear(tryOut).append(view);
+          // the answer opens below the buttons, often below the fold: bring it into view
+          tryOut.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
           announce(`${items.get(id).question} Recorded outcome: ${replay.outcome.kind}.`);
         } catch (err) {
           if (wrap(err) || open !== id) return;
@@ -521,6 +530,17 @@ export async function render(root, ctx) {
       'p',
       { class: 'home-intro' },
       'For managers and analysts who need one definition per number: a business question answered from a governed metric, with its SQL, a chart and numbers checked against the result, plus a SQL guard you can try yourself.',
+    ),
+    h(
+      'p',
+      { class: 'home-next' },
+      'Next: ',
+      h('a', { href: '#/query' }, 'build your own query'),
+      ', ',
+      h('a', { href: '#/runs' }, 'open the recorded runs'),
+      ' or ',
+      h('a', { href: '#/evals' }, 'read the evaluation results'),
+      '.',
     ),
     h(
       'p',

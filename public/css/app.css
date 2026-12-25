@@ -139,6 +139,7 @@ footer {
 .btn--quiet:hover:not(:disabled) { background: var(--page); color: var(--ink); border-color: var(--ink); }
 .btn--small { min-height: 2rem; padding: 0.25rem 0.75rem; font-size: var(--text-s); }
 
+[hidden] { display: none !important; }
 .field { display: flex; flex-direction: column; gap: var(--space-1); }
 select, input[type="text"], input[type="date"], input[type="search"] {
   font: inherit;

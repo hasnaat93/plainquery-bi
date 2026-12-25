@@ -132,7 +132,18 @@ span.chip { cursor: default; display: inline-flex; align-items: center; }
 
 /* Tables */
 .table-block { min-width: 0; }
-.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); max-width: 100%; }
+.table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  /* edge shadows that show only where more columns are hidden: a cue to scroll sideways */
+  background:
+    linear-gradient(to right, var(--panel) 30%, rgba(255, 255, 255, 0)) left center / 2rem 100% no-repeat local,
+    linear-gradient(to left, var(--panel) 30%, rgba(255, 255, 255, 0)) right center / 2rem 100% no-repeat local,
+    linear-gradient(to right, rgba(20, 32, 43, 0.28), rgba(20, 32, 43, 0)) left center / 0.75rem 100% no-repeat scroll,
+    linear-gradient(to left, rgba(20, 32, 43, 0.28), rgba(20, 32, 43, 0)) right center / 0.75rem 100% no-repeat scroll,
+    var(--panel);
+}
 .data-table { border-collapse: collapse; width: 100%; font-size: var(--text-s); }
 .data-table caption { text-align: left; padding: var(--space-2) var(--space-2) var(--space-1); }
 .data-table th, .data-table td { padding: 0.4rem 0.75rem; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
@@ -253,6 +264,19 @@ span.chip { cursor: default; display: inline-flex; align-items: center; }
   padding: 0 0.35rem;
 }
 .live-check__tick { fill: none; stroke: var(--accept); stroke-width: 2; }
+.live-diverged {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--reject);
+  border: 1px solid var(--reject);
+  padding: 0 0.35rem;
+}
+.live-diverged__cross { fill: none; stroke: var(--reject); stroke-width: 2; }
 
 @media (forced-colors: active) {
   .door-frame, .door-leaf { stroke: CanvasText; }

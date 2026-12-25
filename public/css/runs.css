@@ -45,6 +45,8 @@
 .screen[data-screen="runs"] .call { border: 1px solid var(--line); padding: var(--space-2); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); min-width: 0; }
 .screen[data-screen="runs"] .call__head { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 .screen[data-screen="runs"] .call__name { font-weight: 700; }
+.screen[data-screen="runs"] .call[data-live="diverged"] { border-color: var(--reject); border-left: 4px solid var(--reject); }
+.screen[data-screen="runs"] .replay-diverged { color: var(--ink); border-left: 4px solid var(--reject); padding-left: var(--space-2); }
 .screen[data-screen="runs"] .call__result-id { color: var(--steel); }
 .screen[data-screen="runs"] .input-block, .screen[data-screen="runs"] .sql-block, .screen[data-screen="runs"] .raw-block {
   background: var(--page);

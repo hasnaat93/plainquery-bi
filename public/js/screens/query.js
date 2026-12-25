@@ -453,6 +453,7 @@ async function mountBuilder(host, catalog, ctx) {
     message.textContent = problem ?? '';
     if (problem) {
       state.compiledOk = false;
+      showNoSql(`No compiled SQL for the dates as they stand. ${problem}`);
       syncRun();
       return;
     }
@@ -462,6 +463,7 @@ async function mountBuilder(host, catalog, ctx) {
     try {
       const out = await ctx.api('/compile', { method: 'POST', body: toQuery(form), signal: ctl.signal });
       if (seq !== state.compileSeq) return;
+      showSql(true);
       sqlView.setValue(out.compiled.sql);
       updateVerdict(verdict, out.guard, { limit: state.limit });
       clear(compileNotes).append(...out.compiled.notes.map((n) => h('li', {}, n)));
@@ -469,17 +471,32 @@ async function mountBuilder(host, catalog, ctx) {
     } catch (err) {
       if (err?.name === 'AbortError' || seq !== state.compileSeq) return;
       state.compiledOk = false;
-      sqlView.setValue('');
-      clear(compileNotes);
+      showNoSql(null, 'No verdict yet: the query could not be compiled.');
       clear(compileError).append(errorView(err, { onRetry: compileNow, label: 'The query could not be compiled' }));
-      verdict.dataset.state = 'pending';
-      clear(verdict).append(h('div', { class: 'verdict__body' }, h('p', { class: 'verdict__title' }, 'No verdict yet: the query could not be compiled.')));
     } finally {
       signal.removeEventListener('abort', onAbort);
       if (seq === state.compileSeq) syncRun();
     }
   }
   const compileSoon = debounce(compileNow, COMPILE_DELAY_MS);
+
+  /** Show or hide the compiled SQL and its Copy button: an empty box with a live Copy button is misleading. */
+  function showSql(on) {
+    sqlView.hidden = !on;
+    copyBtn.hidden = !on;
+    compileNotes.hidden = !on;
+  }
+
+  /** The form has no compiled SQL right now: drop the old SQL and verdict instead of leaving them as if they matched. */
+  function showNoSql(note, verdictText = 'No verdict yet: fix the time range first.') {
+    showSql(false);
+    sqlView.setValue('');
+    clear(compileNotes);
+    if (note) clear(compileError).append(h('p', { class: 'note note--warn' }, note));
+    verdict.dataset.state = 'pending';
+    verdict.removeAttribute('aria-busy');
+    clear(verdict).append(h('div', { class: 'verdict__body' }, h('p', { class: 'verdict__title' }, verdictText)));
+  }
 
   function changed() {
     state.compiledOk = false; // Run stays off until the new compile has a verdict

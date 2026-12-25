@@ -47,6 +47,7 @@ button.chip:disabled { color: var(--steel); background: var(--page); border-colo
 .q-filter { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-2); align-items: center; }
 .q-filter input { grid-column: 1 / -1; width: 100%; }
 .q-filter select { width: 100%; }
+.q-builder__body.stack > * + * { margin-top: var(--space-3); }
 .q-message { color: var(--reject); }
 .q-message:empty { display: none; }
 select:disabled, input:disabled { color: var(--steel); background: var(--page); border-color: var(--line); }

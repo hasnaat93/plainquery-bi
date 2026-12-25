@@ -12,7 +12,7 @@
  * Contract: export render(root, ctx), see public/js/main.js. Every request gets ctx.signal.
  */
 import { clear, h, loadCss, announce } from '../lib/dom.js';
-import { recordedBadge, liveCheckMark } from '../lib/badges.js';
+import { recordedBadge, liveCheckMark, liveDivergedMark } from '../lib/badges.js';
 import { chartFigure } from '../lib/charts.js';
 import { dataTable } from '../lib/datatable.js';
 import { formatInt } from '../lib/format.js';
@@ -358,7 +358,10 @@ function fillResults(slot, trace, replay) {
 // Detail: replay marks
 // ---------------------------------------------------------------------------------------------
 
-/** Add the "live check" mark to each tool call the replay ran again. Returns how many calls got one. */
+/**
+ * Mark each tool call the replay ran again: the green "live check" mark when the live result matches
+ * the recording, the red "differs from recording" mark when it does not. Returns how many calls were marked.
+ */
 function addLiveMarks(timelineEl, replay) {
   let checked = 0;
   for (const step of replay.steps ?? []) {
@@ -369,7 +372,9 @@ function addLiveMarks(timelineEl, replay) {
       const callEl = [...stepEl.querySelectorAll('.call')].find((e) => e.dataset.callId === call.id);
       const head = callEl?.querySelector('.call__head');
       if (!head) continue;
-      if (!head.querySelector('.live-check')) head.append(liveCheckMark());
+      head.querySelector('.live-check, .live-diverged')?.remove();
+      head.append(call.live === 'diverged' ? liveDivergedMark() : liveCheckMark());
+      callEl.dataset.live = call.live === 'diverged' ? 'diverged' : 'match';
       checked += 1;
     }
   }
@@ -483,14 +488,17 @@ async function renderDetail(root, ctx, id) {
     clear(replayStatus);
     const checked = addLiveMarks(timelineEl, result);
     const differing = countDiffering(result);
-    replayStatus.append(
-      h('p', { class: 'note replay-note', role: 'status' }, `Live check done: ${checked} tool ${checked === 1 ? 'call was' : 'calls were'} run again against the real tools.`),
-    );
+    const recordedCalls = trace.steps.reduce((n, step) => n + (step.calls?.length ?? 0), 0);
+    const doneText =
+      recordedCalls === 0
+        ? 'No tool calls in this run, so there was nothing to check live.'
+        : `Live check done: ${checked} tool ${checked === 1 ? 'call was' : 'calls were'} run again against the real tools.`;
+    replayStatus.append(h('p', { class: 'note replay-note', role: 'status' }, doneText));
     if (result.diverged || differing > 0) {
       replayStatus.append(
         h(
           'p',
-          { class: 'note replay-note' },
+          { class: 'note replay-note replay-diverged', dataset: { testid: 'replay-diverged' } },
           `The live result differed from the recorded result for ${differing || 'at least one'} tool ${differing === 1 ? 'call' : 'calls'}. The tables show the live results.`,
         ),
       );

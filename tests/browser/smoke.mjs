@@ -5,6 +5,7 @@
 // Optional environment:
 //   PLAINQUERY_PYTHON  Python to start the server with (default: the repo's .venv, then `python`)
 //   SHOT_DIR           save a full-page screenshot of every screen at both sizes there
+//   SMOKE_PART         `states` runs only the checks of changed states (differing result, bad dates, scroll cues), `screens` only the per-screen checks
 //   DOCS_SHOT          write the Home screenshot used by the README to this path (1280x800 only)
 //
 // Starts `plainquery serve` on a free port as a child process, drives headless Chrome (channel
@@ -526,6 +527,158 @@ async function cspChecks(browser, base, tag) {
   await context.close();
 }
 
+// Changed states: a live result that differs from the recording, a form the compiler cannot use, a run
+// with no tool calls, and the cues for scrolling and for the next step. Each one needs the real API
+// except the divergence, which the test forces by editing the replay response in flight.
+async function divergeReplay(context) {
+  await context.route('**/api/runs/r1/replay', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    let seen = 0;
+    for (const step of body.steps) {
+      for (const call of step.calls) {
+        if (call.live === 'match') {
+          seen += 1;
+          if (seen === 2) call.live = 'diverged';
+        }
+      }
+    }
+    body.diverged = true;
+    await route.fulfill({ response, json: body });
+  });
+}
+
+async function stateChecks(browser, base, vp, tag) {
+  const context = await browser.newContext({ viewport: vp, reducedMotion: 'no-preference' });
+  await divergeReplay(context);
+  const page = await context.newPage();
+  const sink = watch(page, base);
+
+  await step(tag, 'a call whose live result differs is marked on the run page', async () => {
+    await page.goto(`${base}/#/runs/r1`);
+    await page.waitForSelector('.result-block', { timeout: WAIT });
+    const marks = await page.evaluate(() => ({
+      ok: document.querySelectorAll('.call[data-live="match"] .live-check').length,
+      bad: document.querySelectorAll('.call[data-live="diverged"] .live-diverged').length,
+      badWithTick: document.querySelectorAll('.call[data-live="diverged"] .live-check').length,
+      text: document.querySelector('.live-diverged')?.textContent ?? '',
+      colour: getComputedStyle(document.querySelector('.live-diverged')).color,
+    }));
+    check(tag, 'Run page: exactly one call carries the red mark and it has no green tick', marks.bad === 1 && marks.badWithTick === 0, JSON.stringify(marks));
+    check(tag, 'Run page: the other calls keep the green live check', marks.ok >= 1, `${marks.ok} green`);
+    check(tag, 'Run page: the red mark says it in words', /differs from recording/i.test(marks.text), marks.text);
+    check(tag, 'Run page: the status says one call differed', /differed from the recorded result for 1 tool call\b/.test(await page.textContent('[data-testid="replay-diverged"]')));
+    await noOverflow(page, tag, 'on a run with a differing call');
+    await shot(page, `run-diverged-${vp.width}`);
+  });
+
+  await step(tag, 'Home shows a differing result as a warning block above the answer', async () => {
+    await page.goto(`${base}/#/home`);
+    await page.waitForSelector('.home-run[data-run="r1"]', { timeout: WAIT });
+    const w = await page.evaluate(() => {
+      const warning = document.querySelector('[data-testid="replay-warning"]');
+      const answer = document.querySelector('.home-answer');
+      return {
+        found: !!warning,
+        above: !!warning && !!answer && warning.getBoundingClientRect().bottom <= answer.getBoundingClientRect().top,
+        bullets: document.querySelectorAll('.home-notes, .home-run > ul.note').length,
+        border: warning ? getComputedStyle(warning).borderLeftWidth : '',
+        text: warning?.textContent ?? '',
+        steps: document.querySelectorAll('.home-call[data-live="diverged"] .home-diverged').length,
+      };
+    });
+    check(tag, 'Home: the warning block sits above the answer and is not a bare bullet list', w.found && w.above && w.bullets === 0 && parseFloat(w.border) >= 4, JSON.stringify(w));
+    check(tag, 'Home: the warning says the result differs from the recording and the step is marked', /differs from the recording/i.test(w.text) && w.steps === 1);
+    await textContrast(page, tag, 'on Home with the warning');
+    await shot(page, `home-diverged-${vp.width}`);
+  });
+
+  await step(tag, 'Home points to the other screens and brings a chosen question into view', async () => {
+    const links = await page.$$eval('.home-next a', (els) => els.map((e) => e.getAttribute('href')));
+    check(tag, 'Home: the lede links to Query, Runs and Evals', links.join() === '#/query,#/runs,#/evals', links.join());
+    await page.waitForSelector('.home-try-chip[data-run="r2"]', { timeout: WAIT });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.click('.home-try-chip[data-run="r2"]');
+    await page.waitForSelector('.home-run[data-run="r2"]', { timeout: WAIT });
+    await page.waitForTimeout(1200);
+    const box = await page.evaluate(() => {
+      const r = document.querySelector('.home-run[data-run="r2"] .home-question').getBoundingClientRect();
+      return { top: r.top, bottom: r.bottom, height: window.innerHeight };
+    });
+    check(tag, 'Home: after choosing another question its answer is on screen, not below the fold', box.top >= 0 && box.bottom <= box.height, JSON.stringify(box));
+  });
+
+  await step(tag, 'a run without tool calls does not read like a failed check', async () => {
+    await page.goto(`${base}/#/runs/r2`);
+    await page.waitForSelector('.replay-note', { timeout: WAIT });
+    const text = await page.textContent('.replay-note');
+    check(tag, 'Run r2: says there were no tool calls to check', /No tool calls in this run/.test(text) && !/0 tool calls/.test(text), text);
+  });
+
+  await step(tag, 'Query: a form the compiler cannot use drops the old SQL and verdict', async () => {
+    await page.goto(`${base}/#/query`);
+    await page.waitForSelector('.verdict[data-state="accepted"]:not([aria-busy])', { timeout: WAIT });
+    if (vp.width < 960) await page.click('.q-builder > summary');
+    // To before From: caught in the browser
+    await page.fill('#q-to', '2026-01-01');
+    await page.waitForSelector('.verdict[data-state="pending"]:not([aria-busy])', { timeout: WAIT });
+    const bad = await page.evaluate(() => ({
+      verdict: document.querySelector('.verdict').textContent,
+      sqlHidden: document.querySelector('.sqlbox').hidden,
+      copyHidden: [...document.querySelectorAll('button')].find((b) => /copy/i.test(b.textContent) && b.closest('[aria-label="Compiled SQL"]'))?.hidden,
+      note: document.querySelector('.q-compile-error')?.textContent ?? '',
+    }));
+    check(tag, 'Query: with To before From the old verdict is gone', !/accepted this statement/.test(bad.verdict) && /No verdict yet/.test(bad.verdict), bad.verdict.slice(0, 60));
+    check(tag, 'Query: with To before From the old SQL and its Copy button are hidden', bad.sqlHidden === true && bad.copyHidden === true);
+    check(tag, 'Query: the problem is said next to the SQL, not only under the filters', /end date must be after/.test(bad.note), bad.note.slice(0, 80));
+    // a range after the as-of date: refused by the server
+    await page.fill('#q-from', '2030-01-01');
+    await page.fill('#q-to', '2030-04-01');
+    await page.waitForFunction(() => /could not be compiled|No verdict yet/.test(document.querySelector('.verdict')?.textContent ?? '') && document.querySelector('.q-compile-error')?.textContent.length > 0, null, { timeout: WAIT });
+    await page.waitForTimeout(500);
+    const late = await page.evaluate(() => ({
+      sqlHidden: document.querySelector('.sqlbox').hidden,
+      copyHidden: [...document.querySelectorAll('button')].find((b) => /copy/i.test(b.textContent) && b.closest('[aria-label="Compiled SQL"]'))?.hidden,
+    }));
+    check(tag, 'Query: when the server refuses the range, the empty SQL box and Copy are hidden', late.sqlHidden === true && late.copyHidden === true, JSON.stringify(late));
+    drain(sink); // the refusal is an expected 4xx the page handles
+    // back to a good range: the SQL and the verdict return
+    await page.fill('#q-from', '2026-04-01');
+    await page.fill('#q-to', '2026-10-01');
+    await page.waitForSelector('.verdict[data-state="accepted"]:not([aria-busy])', { timeout: WAIT });
+    check(tag, 'Query: a valid range brings the SQL and Copy back', (await page.$eval('.sqlbox', (e) => !e.hidden)) && /SELECT/i.test(await page.$eval('#q-compiled', (e) => e.value)));
+  });
+
+  await step(tag, 'Query: the "no group" note has room above and below', async () => {
+    await page.goto(`${base}/#/query`);
+    await page.waitForSelector('.q-result[data-rows]', { timeout: WAIT });
+    await page.evaluate(() => { document.querySelector('.q-builder').open = true; });
+    for (const chip of await page.$$('.q-dims .chip[aria-pressed="true"]')) {
+      await chip.click();
+      await page.waitForTimeout(50);
+    }
+    const gap = await page.evaluate(() => {
+      const note = document.querySelector('[data-testid="dims-note"]');
+      const next = note.closest('.field').nextElementSibling;
+      const prev = note.previousElementSibling.getBoundingClientRect();
+      return { text: note.textContent, above: note.getBoundingClientRect().top - prev.bottom, below: next.getBoundingClientRect().top - note.getBoundingClientRect().bottom };
+    });
+    check(tag, 'Query: the "no group" note is spaced from the chips and the time range', /No group/.test(gap.text) && gap.above >= 4 && gap.below >= 12, JSON.stringify(gap));
+  });
+
+  await step(tag, 'Evals: a table wider than the screen shows a cue to scroll', async () => {
+    await page.goto(`${base}/#/evals`);
+    await page.waitForSelector('.ev-arm', { timeout: WAIT });
+    await page.waitForFunction(() => !document.querySelector('main[aria-busy="true"]'), null, { timeout: WAIT });
+    await page.waitForSelector('.table-wrap', { state: 'attached', timeout: WAIT });
+    const cue = await page.$eval('.table-wrap', (e) => ({ image: getComputedStyle(e).backgroundImage, label: e.getAttribute('aria-label') }));
+    check(tag, 'Evals: tables have edge shadows and a labelled scroll region', /linear-gradient/.test(cue.image) && /scrollable/.test(cue.label), cue.label);
+  });
+
+  clean(tag, 'changed states', sink);
+  await context.close();
+}
+
 async function main() {
   if (SHOT_DIR) fs.mkdirSync(SHOT_DIR, { recursive: true });
   let browser = null;
@@ -544,11 +697,15 @@ async function main() {
       console.error(`CANNOT RUN: Chrome could not be started (${String(err.message).split('\n')[0]}).`);
       return 2;
     }
+    const only = process.env.SMOKE_PART || '';
     for (const vp of [{ width: 360, height: 740 }, { width: 1280, height: 800 }]) {
-      await screenChecks(browser, base, vp, `${vp.width}x${vp.height}`);
+      if (only !== 'states') await screenChecks(browser, base, vp, `${vp.width}x${vp.height}`);
+      if (only !== 'screens') await stateChecks(browser, base, vp, `${vp.width}x${vp.height} states`);
     }
-    await reducedMotionChecks(browser, base, 'reduced-motion');
-    await cspChecks(browser, base, 'csp');
+    if (!only) {
+      await reducedMotionChecks(browser, base, 'reduced-motion');
+      await cspChecks(browser, base, 'csp');
+    }
     return failures ? 1 : 0;
   } catch (err) {
     failures += 1;
