@@ -278,12 +278,12 @@ def test_ac24_a_broken_input_is_unreadable_not_not_run_yet(tmp_path: Path) -> No
     paths.gold.write_text("version: [unclosed", encoding="utf-8")
     paths.deterministic.write_text("{not json", encoding="utf-8")
     (paths.results_dir / "model-2026-12-21-baseline_defs.json").write_text("{}", encoding="utf-8")
-    (paths.recordings_dir / "odd.json").write_text("[1, 2]", encoding="utf-8")
+    (paths.recordings_dir / "run-odd.json").write_text("[1, 2]", encoding="utf-8")
     f = facts_of(paths)
     assert f["gold.cases"] == "unreadable"
     assert f["deterministic.corpus_total"] == "unreadable"
     assert f["model.files"] == "unreadable"
-    assert f["recordings.odd"] == "unreadable" and f["recordings.count"] == "2"
+    assert f["recordings.run-odd"] == "unreadable" and f["recordings.count"] == "2"
     assert f["data.version"] == "3"
     with pytest.raises(ReadmeFactsError):
         build_summary(paths)
@@ -333,6 +333,7 @@ def test_ac24_site_summary_shape_with_results(tmp_path: Path) -> None:
     assert [a.arm for a in s.arms] == ["governed", "baseline"]  # fixed order, newest file each
     assert s.reading == "Plain reading of the numbers.\nSecond line.\n"
     assert s.spend_total_usd == pytest.approx(0.2878)
+    assert s.extra["spend_cap_usd"] == pytest.approx(5.0)
     assert s.extra["raw_files"] == [
         "deterministic.json",
         "model-2026-12-20-baseline.json",

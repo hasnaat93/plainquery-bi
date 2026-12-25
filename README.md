@@ -31,7 +31,7 @@ Not built, not tested, or weaker than it sounds:
 - **The data manifest was made on Windows.** The Linux check is the CI run on Ubuntu (`tests/data/test_generate.py`). The run for commit `b0f9104` passed it. The GitHub Actions run is the evidence; no Linux machine was used by hand.
 - **The eval is weak evidence.** One run per case per arm, on a subset of the gold set, with one model. A difference of a few cases is noise.
 - **Claim verification proves where numbers come from, not that the answer is right.** It shows that each number is a cell of a result set or a computed derivation. It cannot tell whether the query answered the question. The gold set measures that. There are also known gaps in the verifier and the compiler (see Limits).
-- The browser test of the four screens is not in the repository. A harness for the UI shell and components is (`tests/browser/harness.mjs`), run by hand. No browser test runs in CI.
+- The browser test of the four screens (`tests/browser/smoke.mjs`) runs in its own CI job on Ubuntu with the Chrome that the runner has, and by hand on Windows. It checks layout at 360 px and 1280 px, the console, the main paths and the site's Content-Security-Policy. It does not check contrast with a tool or the deployed site.
 - The hook has been tested as a subprocess and by its command line, not inside a live Claude Code session. No screen reader was used.
 
 ## Architecture
@@ -71,7 +71,7 @@ Every SQL string reaches DuckDB through one function, `plainquery.engine.execute
 
 ## Numbers
 
-Everything between the markers is the exact output of `python -m plainquery.cli readme-facts`. Counts from the data, the guard corpus, the gold set and the recordings appear only here. The table under Results repeats lines of this block and adds the secondary reading, which comes from `evals/results/secondary-extra-columns.json`. One quirk in the block: its recording count includes the attempts ledger by mistake (see Limits). The recordings are an answer, a clarify and a decline.
+Everything between the markers is the exact output of `python -m plainquery.cli readme-facts`. Counts from the data, the guard corpus, the gold set and the recordings appear only here. The table under Results repeats lines of this block and adds the secondary reading, which comes from `evals/results/secondary-extra-columns.json`. The recordings are an answer, a clarify and a decline.
 
 <!-- readme-facts:start -->
 - data.build: hosted
@@ -150,8 +150,7 @@ Everything between the markers is the exact output of `python -m plainquery.cli 
 - model.governed.n_per_case: 1
 - model.governed.passed: 12 of 14
 - model.governed.status: complete
-- recordings.attempts: unreadable
-- recordings.count: 4
+- recordings.count: 3
 - recordings.run-r1.date: 2026-12-24
 - recordings.run-r1.driver: claude-code
 - recordings.run-r1.model: claude-opus-5-6
@@ -261,7 +260,6 @@ MCP for Claude Code: `.mcp.json` registers `uv run --no-sync python -m plainquer
 These are known and not fixed.
 
 - The guard's cost check is syntactic. A self-join on a non-key column runs until the 3 s timer stops it.
-- `plainquery readme-facts` counts the attempts ledger file in `recordings/` as a recording and prints `recordings.attempts: unreadable`.
 - A small set of metrics on one invented dataset. This is a demonstration, not a product.
 
 More detail on these and on the design decisions, including what went wrong while building, is in [`docs/design.md`](docs/design.md).

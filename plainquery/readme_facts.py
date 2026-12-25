@@ -8,7 +8,7 @@ public/evals.json (CDN copy).
 
 Inputs, all read-only: data/MANIFEST.json, evals/guard_corpus.yaml, evals/gold.yaml,
 evals/results/deterministic.json, evals/results/model-*.json, evals/results/spend.json,
-evals/results/README.md, recordings/*.json. An input that does not exist gives "not run yet" for its
+evals/results/README.md, recordings/run-*.json (not the attempts ledger). An input that does not exist gives "not run yet" for its
 items. Nothing is guessed, and no date, path or machine detail is added by this module.
 """
 
@@ -257,7 +257,7 @@ def _model_facts(paths: FactsPaths, facts: dict[str, str]) -> None:
 
 
 def _recording_facts(paths: FactsPaths, facts: dict[str, str]) -> None:
-    files = sorted(paths.recordings_dir.glob("*.json")) if paths.recordings_dir.is_dir() else []
+    files = sorted(paths.recordings_dir.glob("run-*.json")) if paths.recordings_dir.is_dir() else []
     if not files:
         facts["recordings.count"] = NOT_RUN
         return
@@ -337,7 +337,10 @@ def build_summary(paths: FactsPaths | None = None) -> EvalsSummary:
         arms=arms,
         reading=reading,
         spend_total_usd=ledger.total() if ledger is not None else None,
-        extra={"raw_files": raw_files},
+        extra={
+            "raw_files": raw_files,
+            **({"spend_cap_usd": ledger.cap_usd} if ledger is not None else {}),
+        },
     )
 
 

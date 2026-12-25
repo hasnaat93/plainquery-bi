@@ -111,7 +111,7 @@ This section comes from the git history and from the corrections noted while bui
 | 2026-12-25 | `CLAUDE.md` said CI runs the deterministic eval. It did not. The workflow ran only ruff, mypy and pytest. | The same review. | `a78b3fc` adds the metric lint, the data digest check, a rebuild and diff of the manifest, and the deterministic eval to the workflow. |
 | 2026-12-25 | Wording from the build process (ownership notes, references to an internal planning file) was left in code comments, help text and published files. | The same review. | Removed in `3131237` and `10aa75e`. |
 | 2026-12-25 | The `plainquery` console script stopped working in the local environment because the editable install had lost its `.pth` file. | Running `plainquery lint`. | `uv sync --frozen --reinstall-package plainquery`. This is an environment problem; `python -m plainquery.cli` works either way. |
-| 2026-12-25 | `plainquery readme-facts` counts `recordings/attempts.json` as a fourth recording and prints `recordings.attempts: unreadable`. | Writing the README block. | Not fixed at the time of writing; see section 6. |
+| 2026-12-25 | `plainquery readme-facts` counts `recordings/attempts.json` as a fourth recording and prints `recordings.attempts: unreadable`. | Writing the README block. | The command reads only `recordings/run-*.json`; a test covers a file that is not a recording. |
 
 Recordings: each of the three questions was recorded once with the `claude-code` driver. Runs made 1, discarded 0, for all three (`recordings/attempts.json`). No gate or verification check rejected anything in them, so no repair step is visible in a recording. They were not selected for being interesting.
 
@@ -120,8 +120,7 @@ Recordings: each of the three questions was recorded once with the `claude-code`
 These gaps are known and not fixed. They are listed here so a reader does not have to find them.
 
 1. **The guard's cost shape is syntactic.** A self-join of `parcels` on a non-key column is accepted and runs until the 3 s timer fires. It is bounded by the timer and the three query slots, but a visitor can keep the endpoint busy.
-2. **`plainquery readme-facts` miscounts recordings** (section 5). Prose in this repository never states a recording count taken from it.
-3. **The browser check is partial.** `tests/browser/harness.mjs` covers the UI shell and shared components and is run by hand. A test that drives the four screens is not in the repository, and no browser test runs in CI (AC20 in `docs/acceptance.md`).
+2. **The browser check has gaps.** `tests/browser/smoke.mjs` drives the four screens under the site's Content-Security-Policy. It checks no contrast ratio and does not run against the deployed site (AC20 in `docs/acceptance.md`).
 
 ## 7. Not verified
 
