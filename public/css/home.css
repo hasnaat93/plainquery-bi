@@ -1,6 +1,6 @@
 /* Home screen. Chips, the result block and the builder styles are in query.css (home.js loads both). */
 
-.home-intro { color: var(--steel); max-width: 48rem; margin: calc(var(--space-2) * -1) 0 var(--space-3); }
+.home-intro { color: var(--steel); max-width: 60rem; margin: calc(var(--space-2) * -1) 0 var(--space-3); }
 .home-grid { align-items: start; }
 .home-panel { display: grid; gap: var(--space-3); align-content: start; }
 .home-h2 { font-size: var(--text-l); line-height: 1.25; font-weight: 700; }
@@ -17,7 +17,7 @@
   font-weight: 600;
 }
 .home-answer { display: grid; gap: var(--space-2); }
-.home-answer__text { font-size: 1.0625rem; line-height: 1.55; max-width: 60ch; }
+.home-answer__text { font-size: 1rem; line-height: 1.55; max-width: 60ch; }
 .home-chip { display: inline-flex; gap: var(--space-2); align-items: baseline; text-align: left; }
 .home-chip__value { font-family: var(--font-ui); font-weight: 700; }
 .home-hit { margin: 0; min-height: 1.25rem; }
@@ -76,3 +76,7 @@
 .home-sample__tag.is-bad { color: var(--reject); }
 .home-sample__label { font-size: var(--text-s); font-weight: 650; }
 .home-sample__sql { grid-column: 2; color: var(--steel); font-size: 0.75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+
+/* Same rule as in query.css: grid children shrink instead of widening the page. */
+.home-panel, .home-panel__body, .home-answer, .home-result, .home-sql, .home-step { grid-template-columns: minmax(0, 1fr); }
+.home-panel > *, .home-panel__body > *, .home-answer > *, .home-result > * { min-width: 0; }

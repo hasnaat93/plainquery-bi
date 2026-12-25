@@ -79,3 +79,9 @@ select:disabled, input:disabled { color: var(--steel); background: var(--page); 
 .q-executed summary { cursor: pointer; font-size: var(--text-s); font-weight: 650; min-height: 1.75rem; }
 .q-compile-error:empty { display: none; }
 .q-def { min-width: 0; }
+
+/* Grid children may shrink below their content: nothing here may push the page wider than the phone. */
+.q-result, .q-fieldset, .q-builder__body { grid-template-columns: minmax(0, 1fr); }
+.q-result > *, .q-result-col > *, .q-fieldset > * { min-width: 0; }
+.q-result__body, .chart-holder { min-width: 0; max-width: 100%; }
+#q-result-title { margin-bottom: var(--space-2); }

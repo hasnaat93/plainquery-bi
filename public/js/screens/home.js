@@ -122,8 +122,9 @@ function answerView(item, replay, catalog) {
   root.append(
     h('div', {}, h('span', { class: 'label' }, 'Question'), h('blockquote', { class: 'home-question' }, item.question)),
     provenance(item),
-    replayNotes(replay),
   );
+  const notes = replayNotes(replay);
+  if (notes) root.append(notes);
 
   if (out.text) {
     const hit = h('p', { class: 'note home-hit', role: 'status' });
@@ -157,26 +158,27 @@ function answerView(item, replay, catalog) {
       });
       return btn;
     });
+    const ch = out.chart;
+    const chartResult = ch && ch.type !== 'none' ? results[ch.result_id] : null;
+    const chartHolder = chartResult ? h('div', { class: 'chart-holder', dataset: { testid: 'answer-chart' } }) : null;
     root.append(
       h(
         'div',
         { class: 'home-answer' },
         h('span', { class: 'label' }, 'Answer'),
         h('p', { class: 'home-answer__text', dataset: { testid: 'answer-text' } }, out.text),
+        chartHolder,
         chips.length ? h('div', { class: 'chips', role: 'group', 'aria-label': 'Checked numbers in the answer' }, chips) : null,
         chips.length ? h('p', { class: 'note' }, 'Each chip is a number in the answer, bound to a cell of a result below. Select one to highlight the cell.') : null,
         hit,
       ),
     );
 
-    const ch = out.chart;
-    const chartResult = ch && ch.type !== 'none' ? results[ch.result_id] : null;
     if (chartResult) {
       const xi = chartResult.columns.findIndex((c) => c.name === ch.x);
       const yi = chartResult.columns.findIndex((c) => c.name === ch.y);
       if (xi >= 0 && yi >= 0) {
-        const holder = h('div', { class: 'chart-holder', dataset: { testid: 'answer-chart' } });
-        root.append(holder);
+        const holder = chartHolder;
         const spec = {
           title: `${labels[ch.result_id] ?? chartResult.metric_ref?.name ?? ch.y} (result ${ch.result_id})`,
           unit: chartResult.unit_by_column[ch.y] ?? null,
@@ -231,7 +233,7 @@ function otherView(item, replay, catalog, ctx) {
   root.append(
     h('div', {}, h('span', { class: 'label' }, 'Question'), h('blockquote', { class: 'home-question' }, item.question)),
     provenance(item),
-    replayNotes(replay),
+    replayNotes(replay) ?? '',
     h('div', { class: 'home-answer' }, h('span', { class: 'label' }, out.kind === 'clarify' ? 'The model asks' : out.kind === 'decline' ? 'The model declines' : out.kind), h('p', { class: 'home-answer__text', dataset: { testid: 'answer-text' } }, out.text ?? '')),
   );
   if (out.kind === 'decline' && out.reason) root.append(h('p', { class: 'home-reason' }, h('span', { class: 'label' }, 'Reason'), ' ', out.reason));
@@ -515,7 +517,7 @@ export async function render(root, ctx) {
   const right = h('div', { class: 'home-panel__body' });
   root.append(
     h('h1', { class: 'page-title' }, 'Questions answered with numbers you can check'),
-    h('p', { class: 'home-intro' }, 'Governed metrics, a SQL guard and recorded model runs, over synthetic data from a fictional parcel-locker operator.'),
+    h('p', { class: 'home-intro' }, 'Governed metrics, a SQL guard and recorded model runs, over synthetic parcel-locker data.'),
     h(
       'div',
       { class: 'grid-2 home-grid' },

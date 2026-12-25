@@ -179,10 +179,10 @@ export function downloadCsv(res, name = 'plainquery-result') {
  * The shown result of one run: facts line, single number or chart, table, truncated note, executed
  * SQL, CSV button. Call block.destroy() when it is removed.
  * @param {object} res RunResponse
- * @param {{grain?: string, caption?: string, csvName?: string}} [opts]
+ * @param {{grain?: string, caption?: string, csvName?: string, showNotes?: boolean}} [opts] showNotes: list the compiler notes under the table (the Query screen shows them with the SQL instead)
  * @returns {HTMLElement}
  */
-export function resultView(res, { grain = 'none', caption = 'Result', csvName = 'plainquery-result' } = {}) {
+export function resultView(res, { grain = 'none', caption = 'Result', csvName = 'plainquery-result', showNotes = true } = {}) {
   const handles = [];
   const facts = h(
     'p',
@@ -213,7 +213,7 @@ export function resultView(res, { grain = 'none', caption = 'Result', csvName = 
   const actions = h('div', { class: 'row q-actions' });
   if (res.rows.length) actions.append(h('button', { type: 'button', class: 'btn btn--quiet btn--small', onClick: () => downloadCsv(res, csvName) }, 'Download CSV'));
   const block = h('div', { class: 'q-result', dataset: { rows: res.row_count } }, h('div', { class: 'q-result__head' }, facts, actions), body);
-  if (res.notes?.length) block.append(h('ul', { class: 'q-notes note' }, res.notes.map((n) => h('li', {}, n))));
+  if (showNotes && res.notes?.length) block.append(h('ul', { class: 'q-notes note' }, res.notes.map((n) => h('li', {}, n))));
   block.append(h('details', { class: 'q-executed' }, h('summary', {}, 'SQL as executed (after the guard)'), h('pre', { class: 'mono q-sql-pre' }, res.sql)));
   block.destroy = () => handles.forEach((hd) => hd?.destroy?.());
   return block;
@@ -411,6 +411,7 @@ async function mountBuilder(host, catalog, ctx) {
   const compileNotes = h('ul', { class: 'note q-notes' });
   const compileError = h('div', { class: 'q-compile-error' });
   const stale = h('p', { class: 'note note--warn q-stale', hidden: true, role: 'status' }, 'The builder has changed since the last run. Press Run query to update the result.');
+  const resultTitle = h('h2', { class: 'label panel__title', id: 'q-result-title', tabindex: '-1' }, 'Result');
   const resultHost = h('div', { class: 'q-result-host' });
   const defHost = h('div', { class: 'q-def' });
   host.append(
@@ -418,7 +419,7 @@ async function mountBuilder(host, catalog, ctx) {
       h('div', { class: 'q-result-col stack' },
         verdict,
         h('section', { class: 'panel stack-s', 'aria-label': 'Compiled SQL' }, h('div', { class: 'row q-sql-head' }, h('h2', { class: 'label' }, 'Compiled SQL'), copyBtn), compileError, sqlView, compileNotes),
-        h('section', { class: 'panel', 'aria-label': 'Result' }, h('h2', { class: 'label panel__title' }, 'Result'), stale, resultHost),
+        h('section', { class: 'panel', 'aria-labelledby': 'q-result-title' }, resultTitle, stale, resultHost),
         defHost,
       ),
     ),
@@ -488,8 +489,17 @@ async function mountBuilder(host, catalog, ctx) {
     compileSoon();
   }
 
-  async function runNow() {
+  /** On a phone the builder sits above the result: after Run it folds away and focus moves to the result. */
+  function foldBuilder() {
+    if (desktop.matches) return;
+    details.open = false;
+    resultTitle.focus({ preventScroll: true });
+    resultTitle.scrollIntoView({ block: 'start' });
+  }
+
+  async function runNow({ fold = false } = {}) {
     if (formProblem(form)) return;
+    if (fold) foldBuilder();
     const seq = ++state.runSeq;
     state.runCtl?.abort();
     const ctl = (state.runCtl = new AbortController());
@@ -508,14 +518,14 @@ async function mountBuilder(host, catalog, ctx) {
       state.lastRunQuery = query;
       state.limit = res.limit;
       if (JSON.stringify(query) === currentQueryText()) updateVerdict(verdict, res.guard, { limit: res.limit });
-      const block = resultView(res, { grain: query.time_range?.grain ?? 'none', caption: queryLabel(query, catalog), csvName: `plainquery-${query.metric_id}` });
+      const block = resultView(res, { grain: query.time_range?.grain ?? 'none', caption: queryLabel(query, catalog), csvName: `plainquery-${query.metric_id}`, showNotes: false });
       state.resultBlock = block;
       clear(resultHost).append(block);
       announce(`Result: ${formatInt(res.row_count)} ${res.row_count === 1 ? 'row' : 'rows'}.`);
     } catch (err) {
       if (err?.name === 'AbortError' || seq !== state.runSeq) return;
       state.lastRunQuery = null;
-      clear(resultHost).append(errorView(err, { onRetry: runNow, label: 'The query could not be run' }));
+      clear(resultHost).append(errorView(err, { onRetry: () => runNow(), label: 'The query could not be run' }));
     } finally {
       signal.removeEventListener('abort', onAbort);
       if (seq === state.runSeq) {
@@ -557,7 +567,7 @@ async function mountBuilder(host, catalog, ctx) {
     filtersBox.querySelector('.q-filter:last-child input')?.focus();
     changed();
   });
-  runBtn.addEventListener('click', runNow);
+  runBtn.addEventListener('click', () => runNow({ fold: true }));
   resetBtn.addEventListener('click', () => {
     Object.assign(form, structuredClone(scenario));
     state.dimsMsg = '';
@@ -565,7 +575,7 @@ async function mountBuilder(host, catalog, ctx) {
     state.compiledOk = false;
     syncRun();
     compileNow();
-    runNow();
+    runNow({ fold: true });
   });
   signal.addEventListener('abort', () => {
     desktop.removeEventListener('change', syncOpen);
