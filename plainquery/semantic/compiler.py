@@ -242,6 +242,19 @@ def _from_clause(
     return tree
 
 
+def _dedupe_conjuncts(tree: exp.Expr) -> None:
+    """Drop a repeated predicate in a WHERE. A template that caps its days at the as-of date meets
+    a range that already ends there, and the same `date < X` would otherwise be printed twice."""
+    for where in tree.find_all(exp.Where):
+        parts = list(where.this.flatten()) if isinstance(where.this, exp.And) else [where.this]
+        kept: list[exp.Expr] = []
+        for part in parts:
+            if all(part != k for k in kept):
+                kept.append(part.copy())
+        if len(kept) != len(parts):
+            where.set("this", exp.and_(*kept, copy=False))
+
+
 def _bucket_start(d: date, grain: str) -> date:
     month = d.month if grain == "month" else 3 * ((d.month - 1) // 3) + 1
     return date(d.year, month, 1)
@@ -407,6 +420,7 @@ def compile_query(
     if tr is not None and tr.to > as_of:
         notes.append(f"The range ends after the as-of date. There is no data from {as_of} on.")
 
+    _dedupe_conjuncts(select)
     return CompiledQuery(
         sql=select.sql(dialect="duckdb", pretty=True),
         columns=columns,

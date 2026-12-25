@@ -226,6 +226,19 @@ _NUMBER_WORDS = {
 _NUMBER_WORDS["twelve"] = 12
 
 
+# A year written as a number ("2025", "FY2025", the semantic model has no fiscal calendar, so FY is
+# the calendar year) or relative to the as-of date ("last year", "this year").
+_REL_YEAR = r"(?:last|previous|prior|this|current)\s+year"
+_YEAR = rf"((?:fy\s*)?20\d\d|{_REL_YEAR})\b"
+
+
+def _year_value(text: str, as_of: date) -> int:
+    word = text.strip()
+    if word[0].isalpha() and not word.startswith("fy"):
+        return as_of.year - 1 if word.split()[0] in ("last", "previous", "prior") else as_of.year
+    return int(word.removeprefix("fy").strip())
+
+
 def _add_months(first_of_month: date, n: int) -> date:
     years, month0 = divmod(first_of_month.month - 1 + n, 12)
     return date(first_of_month.year + years, month0 + 1, 1)
@@ -261,16 +274,25 @@ def time_hints(text: str, as_of: date) -> list[TimeHint]:
             (m.start(), TimeHint.model_validate({"phrase": phrase, "from": start, "to": end}))
         )
 
-    # Longer written forms first, so their year is never read again as a bare year:
-    # "third quarter of 2026", "first half of 2026", "H2 2026", "5 March 2026", "2026-03-05".
+    def year(txt: str) -> int:
+        return _year_value(txt, as_of)
+
+    # Longer written forms first, so their year is never read again as a bare or relative year:
+    # "third quarter of 2026", "first half of last year", "H2 2026", "Q1 last year".
     ordinal_words = "|".join(_ORDINALS)
-    for m in re.finditer(rf"\b({ordinal_words})\s+quarter\s+(?:of\s+|in\s+)?(20\d\d)\b", low):
+    for m in re.finditer(rf"\b({ordinal_words})\s+quarter\s+(?:(?:of|in)\s+)?{_YEAR}", low):
         if free(m):
-            take(m, *_quarter_range(int(m.group(2)), _ORDINALS[m.group(1)]))
+            take(m, *_quarter_range(year(m.group(2)), _ORDINALS[m.group(1)]))
+    for m in re.finditer(rf"\b(?:last|final)\s+(quarter|half)\s+(?:of|in)\s+{_YEAR}", low):
+        if free(m):
+            if m.group(1) == "quarter":
+                take(m, *_quarter_range(year(m.group(2)), 4))
+            else:
+                take(m, date(year(m.group(2)), 7, 1), date(year(m.group(2)) + 1, 1, 1))
     half_res = (
-        (r"\b(first|second|1st|2nd)\s+half\s+(?:of\s+|in\s+)?(20\d\d)\b", False),
-        (r"\bh([12])\s*(?:of\s+|-|,\s*)?(20\d\d)\b", True),
-        (r"\b(20\d\d)\s*-?\s*h([12])\b", True),
+        (rf"\b(first|second|1st|2nd)\s+half\s+(?:(?:of|in)\s+)?{_YEAR}", False),
+        (rf"\bh([12])\s*(?:(?:of|in)\s+|-|,\s*)?{_YEAR}", True),
+        (r"\b((?:fy\s*)?20\d\d)\s*-?\s*h([12])\b", True),
     )
     for pos, (pattern, numeric) in enumerate(half_res):
         for m in re.finditer(pattern, low):
@@ -278,7 +300,7 @@ def time_hints(text: str, as_of: date) -> list[TimeHint]:
                 continue
             year_txt, half_txt = (m.group(1), m.group(2)) if pos == 2 else (m.group(2), m.group(1))
             half = int(half_txt) if numeric else _ORDINALS[half_txt]
-            start = date(int(year_txt), 6 * (half - 1) + 1, 1)
+            start = date(year(year_txt), 6 * (half - 1) + 1, 1)
             take(m, start, _add_months(start, 6))
 
     def take_day(m: re.Match[str], year: int, month: int, day: int) -> None:
@@ -307,13 +329,40 @@ def time_hints(text: str, as_of: date) -> list[TimeHint]:
             start = date(int(m.group(2)), _MONTH_ABBR[m.group(1)], 1)
             take(m, start, _add_months(start, 1))
 
-    # Quarters with an explicit year: "Q3 2026", "Q3 of 2026", "2026 Q3".
-    for m in re.finditer(r"\bq([1-4])\s*(?:of\s+|-|,\s*)?(20\d\d)\b", low):
+    # Quarters with a year: "Q3 2026", "Q3 of 2026", "Q3 FY2026", "Q3 last year", "Q3 '25",
+    # "2026 Q3", and the year first: "last year's Q3".
+    for m in re.finditer(rf"\bq([1-4])\s*(?:(?:of|in)\s+|-|,\s*)?{_YEAR}", low):
         if free(m):
-            take(m, *_quarter_range(int(m.group(2)), int(m.group(1))))
-    for m in re.finditer(r"\b(20\d\d)\s*-?\s*q([1-4])\b", low):
+            take(m, *_quarter_range(year(m.group(2)), int(m.group(1))))
+    for m in re.finditer(r"\bq([1-4])\s*['\u2019]\s*(\d\d)\b", low):
         if free(m):
-            take(m, *_quarter_range(int(m.group(1)), int(m.group(2))))
+            take(m, *_quarter_range(2000 + int(m.group(2)), int(m.group(1))))
+    for m in re.finditer(r"\b((?:fy\s*)?20\d\d)\s*-?\s*q([1-4])\b", low):
+        if free(m):
+            take(m, *_quarter_range(year(m.group(1)), int(m.group(2))))
+    rel_first = rf"\b({_REL_YEAR})(?:['\u2019]s)?,?\s+(?:in\s+|during\s+)?"
+    for m in re.finditer(rel_first + r"q([1-4])\b", low):
+        if free(m):
+            take(m, *_quarter_range(year(m.group(1)), int(m.group(2))))
+    for m in re.finditer(rel_first + r"h([12])\b", low):
+        if free(m):
+            start = date(year(m.group(1)), 6 * (int(m.group(2)) - 1) + 1, 1)
+            take(m, start, _add_months(start, 6))
+    for m in re.finditer(rel_first + r"(" + "|".join(_MONTHS) + r")\b", low):
+        if free(m) and not (m.group(2) == "may" and "in" not in m.group(0).split()):
+            start = date(year(m.group(1)), _MONTHS[m.group(2)], 1)
+            take(m, start, _add_months(start, 1))
+    # A month with its year, written or relative: "October 2026", "March of last year". The month
+    # without a year is handled after the relative phrases below.
+    month_year_re = (
+        r"(?:(?:in|during|for|of|since)\s+)?\b("
+        + "|".join(_MONTHS)
+        + rf")\b\s+(?:(?:of|in)\s+)?{_YEAR}"
+    )
+    for m in re.finditer(month_year_re, low):
+        if free(m):
+            start = date(year(m.group(2)), _MONTHS[m.group(1)], 1)
+            take(m, start, _add_months(start, 1))
     explicit_years = [(m.start(), int(m.group(1))) for m in re.finditer(r"\b(20\d\d)\b", low)]
     # A bare quarter ("Q2") takes the year of the nearest year written in the question.
     for m in re.finditer(r"\bq([1-4])\b", low):
@@ -323,7 +372,7 @@ def time_hints(text: str, as_of: date) -> list[TimeHint]:
                 year = min(explicit_years, key=lambda p: abs(p[0] - m.start()))[1]
             take(m, *_quarter_range(year, int(m.group(1))))
 
-    for m in re.finditer(r"\b(?:last|previous|prior)\s+quarter\b", low):
+    for m in re.finditer(r"\b(?:last|previous|prior)\s+quarter\b(?!\s+of\s+the\s+year)", low):
         if free(m):
             this_q = _quarter_floor(as_of)
             take(m, _add_months(this_q, -3), this_q)
@@ -382,22 +431,18 @@ def time_hints(text: str, as_of: date) -> list[TimeHint]:
         if free(m):
             take(m, as_of - timedelta(days=1), as_of)
 
-    # Month names: "October 2026", "in July". "may" needs a year or a preposition.
-    month_re = r"(?:(in|during|for|of|since)\s+)?\b(" + "|".join(_MONTHS) + r")\b(?:\s+(20\d\d))?"
+    # A month without a year: "in July". "may" needs a preposition. The year is the latest one in
+    # which that month is complete.
+    month_re = r"(?:(in|during|for|of|since)\s+)?\b(" + "|".join(_MONTHS) + r")\b"
     for m in re.finditer(month_re, low):
-        name, year_txt, prep = m.group(2), m.group(3), m.group(1)
-        if name == "may" and not (year_txt or prep):
-            continue
-        if not free(m):
+        name, prep = m.group(2), m.group(1)
+        if (name == "may" and not prep) or not free(m):
             continue
         month = _MONTHS[name]
-        if year_txt:
-            year = int(year_txt)
-        else:
-            year = as_of.year
-            if date(year, month, 1) >= _month_floor(as_of):
-                year -= 1  # the most recent such month that is complete
-        start = date(year, month, 1)
+        y = as_of.year
+        if date(y, month, 1) >= _month_floor(as_of):
+            y -= 1
+        start = date(y, month, 1)
         take(m, start, _add_months(start, 1))
 
     # A year is a hint only after a preposition that means "during": a bare "of 2026" is never one.

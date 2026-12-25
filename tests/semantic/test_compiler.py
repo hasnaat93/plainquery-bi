@@ -689,3 +689,10 @@ def test_aligned_ranges_and_other_grains_get_no_partial_note(
     start: str, end: str, grain: str
 ) -> None:
     assert _notes("parcels_deposited", start, end, grain) == []
+
+
+def test_a_range_ending_at_the_as_of_date_does_not_repeat_the_cap() -> None:
+    """locker_utilisation caps its days at the as-of date; with no range the end is the same date."""
+    sql = compile_query(MetricQuery(metric_id="locker_utilisation", dimensions=["region"])).sql
+    cap = f"cal.date < CAST('{semantic().as_of}' AS DATE)"
+    assert sql.count(cap) == 1, sql

@@ -174,6 +174,51 @@ def test_time_phrases_resolve_against_the_as_of_date(text: str, start: date, end
     assert ranges(r) == [(start, end)], text
 
 
+@pytest.mark.parametrize(
+    ("text", "start", "end"),
+    [
+        ("in the first half of last year", date(2025, 1, 1), date(2025, 7, 1)),
+        ("in the first half of this year", date(2026, 1, 1), date(2026, 7, 1)),
+        ("in the second half of last year", date(2025, 7, 1), date(2026, 1, 1)),
+        ("in the third quarter of this year", date(2026, 7, 1), date(2026, 10, 1)),
+        ("in the first quarter of last year", date(2025, 1, 1), date(2025, 4, 1)),
+        ("in Q3 of last year", date(2025, 7, 1), date(2025, 10, 1)),
+        ("in Q1 last year", date(2025, 1, 1), date(2025, 4, 1)),
+        ("in Q2 this year", date(2026, 4, 1), date(2026, 7, 1)),
+        ("in last year's Q3", date(2025, 7, 1), date(2025, 10, 1)),
+        ("in H2 last year", date(2025, 7, 1), date(2026, 1, 1)),
+        ("in March of last year", date(2025, 3, 1), date(2025, 4, 1)),
+        ("in December last year", date(2025, 12, 1), date(2026, 1, 1)),
+        ("in March this year", date(2026, 3, 1), date(2026, 4, 1)),
+        ("last year in March", date(2025, 3, 1), date(2025, 4, 1)),
+        ("in March of 2025", date(2025, 3, 1), date(2025, 4, 1)),
+        ("in Q3 '25", date(2025, 7, 1), date(2025, 10, 1)),
+        ("in Q3 FY2025", date(2025, 7, 1), date(2025, 10, 1)),
+        ("in FY2025 Q3", date(2025, 7, 1), date(2025, 10, 1)),
+        ("in the last quarter of 2025", date(2025, 10, 1), date(2026, 1, 1)),
+        ("in the last quarter of last year", date(2025, 10, 1), date(2026, 1, 1)),
+        ("in the final half of 2025", date(2025, 7, 1), date(2026, 1, 1)),
+    ],
+)
+def test_a_part_of_a_year_gets_one_hint_for_the_year_it_names(
+    text: str, start: date, end: date
+) -> None:
+    r = resolve_question(f"Show parcels deposited {text}")
+    assert ranges(r) == [(start, end)], text
+
+
+def test_two_quarters_each_take_their_own_relative_year() -> None:
+    r = resolve_question("pickup rate in Q3 last year versus Q3 this year")
+    assert ranges(r) == [
+        (date(2025, 7, 1), date(2025, 10, 1)),
+        (date(2026, 7, 1), date(2026, 10, 1)),
+    ]
+
+
+def test_last_quarter_of_the_year_is_not_the_previous_quarter() -> None:
+    assert resolve_question("pickup rate in the last quarter of the year").time_hints == []
+
+
 def test_may_the_verb_is_not_a_month() -> None:
     assert resolve_question("may I see parcels by region").time_hints == []
 
