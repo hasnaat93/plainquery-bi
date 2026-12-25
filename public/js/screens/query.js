@@ -592,7 +592,7 @@ async function mountBuilder(host, catalog, ctx) {
     state.compiledOk = false;
     syncRun();
     compileNow();
-    runNow({ fold: true });
+    runNow(); // the builder stays open: its controls are what was just reset
   });
   signal.addEventListener('abort', () => {
     desktop.removeEventListener('change', syncOpen);
