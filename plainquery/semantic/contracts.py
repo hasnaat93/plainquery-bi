@@ -1,6 +1,5 @@
-"""Public data shapes of the semantic layer. FROZEN by the lead: tools, API, UI, agent and tests
-import these. Changing a field needs the lead (or a later wave's brief) to say so. Adding a module
-elsewhere is free; editing this file is not.
+"""Public data shapes of the semantic layer. Tools, API, UI, agent and tests import these,
+so a changed field needs every user updated.
 
 Output column naming contract for compiled queries (the compiler, tools, UI and gold cases rely on it):
   * one column per requested dimension, named by the dimension id (e.g. `site_type`, `month`);

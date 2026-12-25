@@ -1,4 +1,4 @@
-"""MetricQuery -> CompiledQuery. OWNER: semantic-core order (wave 1). Plan 3.4 is the specification.
+"""MetricQuery -> CompiledQuery.
 
 Builds a sqlglot AST; user values become literal nodes through sqlglot, never string pasting.
 Default filters are always applied and listed in `notes`. Raises SemanticError with a clear message
@@ -7,7 +7,7 @@ The output column naming contract is in contracts.py.
 
 Only trusted text from metrics.yaml is parsed from strings. Everything a caller supplies (dimension
 filter values, dates) is turned into a literal node, and every `:name` parameter in a YAML fragment
-is replaced by `CAST('<iso date>' AS DATE)`. The SQL shape is chosen to pass the guard (plan 3.5):
+is replaced by `CAST('<iso date>' AS DATE)`. The SQL shape is chosen to pass the guard:
 allow-listed functions only, no comma joins, every ON uses both sides, at most 4 joins.
 """
 

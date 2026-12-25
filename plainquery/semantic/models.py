@@ -1,6 +1,6 @@
-"""Typed form of semantic/metrics.yaml (plan 3.4). OWNER: semantic-core order (wave 1).
+"""Typed form of semantic/metrics.yaml.
 
-The PUBLIC shapes other orders use are in contracts.py. This module is the YAML schema: it is
+The PUBLIC shapes other modules use are in contracts.py. This module is the YAML schema: it is
 validated by pydantic at load time, and cross-references (dimension ids, filter names, base ids)
 are checked by `loader.check_references`.
 """

@@ -1,5 +1,4 @@
-"""`plainquery lint`: metrics.yaml checks (AC3). OWNER: semantic-core order (wave 1), finished by the
-tools-integration order in wave 2 (guard-backed checks need the guard from wave 1).
+"""`plainquery lint`: metrics.yaml checks (AC3).
 
 Implemented here (no guard needed):
   * unique metric ids; owner, grain, description, name present;
@@ -14,7 +13,7 @@ Implemented here (no guard needed):
   * every metric has a gold case, when evals/gold.yaml exists.
 
   * the compiled SQL of every metric (the template fragment with sample parameters included) passes
-    the guard (plan AC3, see `_guard_backed_checks`).
+    the guard (AC3, see `_guard_backed_checks`).
 """
 
 from __future__ import annotations

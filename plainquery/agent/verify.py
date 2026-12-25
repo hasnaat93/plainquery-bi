@@ -1,4 +1,4 @@
-"""Claim verification. Plan 3.6 "Verification" is the algorithm; AC11 is the acceptance test.
+"""Claim verification (AC11).
 
     verify_final(final, store, context) -> VerifyResult
 
@@ -129,7 +129,7 @@ _RANK_CLASSES: dict[str, list[str]] = {
     "lower": _words("lower less smaller fewer"),
     "any": _words(
         "best worst better worse improved worsened than strongest weakest leads leading leader "
-        "trails trailing ahead behind ranks ranked ranking first second"
+        "trails trailing ahead behind ranks ranked ranking"
     ),
 }
 _RANK_CLASS_OF = {w: cls for cls, words in _RANK_CLASSES.items() for w in words}

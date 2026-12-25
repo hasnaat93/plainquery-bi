@@ -1,4 +1,4 @@
-"""Load semantic/metrics.yaml into typed models, once per process. OWNER: semantic-core order (wave 1)."""
+"""Load semantic/metrics.yaml into typed models, once per process."""
 
 from __future__ import annotations
 

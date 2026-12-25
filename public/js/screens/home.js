@@ -1,10 +1,10 @@
 /**
  * home.js: the Home screen. Two panels (stacked on a phone).
  *
- * Left, "A question, answered with checked numbers": the recorded run R1 shown in place. It comes
+ * Left, "A question, answered with checked numbers": the recorded pickup-rate run shown in place. It comes
  * from POST /api/runs/r1/replay, so the SQL is run again for real and every tool step carries a
- * live check mark. Under it, chips for R2 (a clarifying question; clicking an option runs a
- * governed query live, no model) and R3 (a decline).
+ * live check mark. Under it, chips for a clarifying question (clicking an option runs a
+ * governed query live, no model) and a decline.
  *
  * Right, "Ask the guard": a SQL box with line numbers. Every change, 300 ms after the last
  * keystroke, goes to POST /api/guard. Run is on only while the text on screen is the text the
@@ -226,7 +226,7 @@ function answerView(item, replay, catalog) {
   return root;
 }
 
-/** Clarify and decline views for R2 and R3. */
+/** Clarify and decline views. */
 function otherView(item, replay, catalog, ctx) {
   const out = replay.outcome;
   const root = h('div', { class: 'home-run stack', dataset: { run: item.id, outcome: out.kind } });

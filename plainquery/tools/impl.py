@@ -1,5 +1,4 @@
 """Tool implementations: the ONE implementation that the agent loop, the MCP server and the API wrap.
-Specification: plan 3.6 "Agent tools" and the policy column.
 
   * run_metric: semantic.compiler.compile_query, then engine.execute_guarded(sql, AGENT), then the
     ResultStore.

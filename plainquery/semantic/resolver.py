@@ -1,4 +1,4 @@
-"""Business-term resolver. OWNER: semantic-core order (wave 1). Plan 3.4 and 3.6.
+"""Business-term resolver.
 
 `resolve_question` is what the agent LOOP calls on the user's question before the first model step
 (server side, not optional). `resolve_terms` backs the `resolve_terms` tool for the model.
