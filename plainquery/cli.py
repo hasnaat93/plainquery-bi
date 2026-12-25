@@ -17,7 +17,7 @@ from collections.abc import Sequence
 COMMANDS: dict[str, str] = {
     "data": "plainquery.commands.data",  # data build [--full] [--out DIR] | data check
     "lint": "plainquery.commands.lint",  # lint
-    "serve": "plainquery.commands.serve",  # serve [--port] local UI + API   (API order)
+    "serve": "plainquery.commands.serve",  # serve [--port] local UI + API
     "ask": "plainquery.commands.ask",  # ask "<question>" --driver ...
     "record": "plainquery.commands.record",  # record r1|r2|r3
     "eval": "plainquery.commands.eval",  # eval det | eval model --arm ...
