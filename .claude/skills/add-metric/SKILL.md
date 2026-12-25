@@ -32,7 +32,7 @@ Return, in this order:
 - the last lines of `python -m plainquery.cli lint` (`lint: N error(s), N warning(s)`);
 - the lines of `python -m evals.run_deterministic -k <case id>` (`ok` or `FAIL` per check, then `N failure(s)`);
 - the result of step 6, including every failing test by name;
-- one sentence: the definition hash of this metric changed (every metric edit changes it), so a recording in `recordings/` that used this metric will report `diverged` on replay and must be re-made by the person who owns the recordings.
+- one sentence: the definition hash of this metric changed (every metric edit changes it), so a recording in `recordings/` that used this metric will report `diverged` on replay and must be re-recorded.
 
 ## Limits
 
