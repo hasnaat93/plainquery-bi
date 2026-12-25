@@ -696,3 +696,9 @@ def test_a_range_ending_at_the_as_of_date_does_not_repeat_the_cap() -> None:
     sql = compile_query(MetricQuery(metric_id="locker_utilisation", dimensions=["region"])).sql
     cap = f"cal.date < CAST('{semantic().as_of}' AS DATE)"
     assert sql.count(cap) == 1, sql
+
+
+def test_a_range_past_the_as_of_date_names_no_row_that_cannot_exist() -> None:
+    assert _notes("locker_utilisation", "2026-10-01", "2026-12-31", "month") == []
+    late = _notes("locker_utilisation", "2026-10-15", "2026-12-31", "month")
+    assert len(late) == 1 and "2026-10-15" in late[0]

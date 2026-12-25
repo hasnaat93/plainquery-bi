@@ -268,3 +268,9 @@ def test_both_entry_points_agree() -> None:
     a = resolve_question("usage")
     b = resolve_terms(["usage"])
     assert [o.metric_id for o in a.terms[0].options] == [o.metric_id for o in b.terms[0].options]
+
+
+@pytest.mark.parametrize("phrase", ["Jan-Mar 2026", "january to march 2026", "Jan \u2013 Mar 2026"])
+def test_a_span_of_months_is_one_range(phrase: str) -> None:
+    r = resolve_question(f"Parcels deposited {phrase}")
+    assert ranges(r) == [(date(2026, 1, 1), date(2026, 4, 1))]

@@ -265,20 +265,24 @@ def _next_bucket(start: date, grain: str) -> date:
     return date(start.year + years, month0 + 1, 1)
 
 
-def _partial_bucket_notes(tr: TimeRange, grain: str) -> list[str]:
+def _partial_bucket_notes(tr: TimeRange, grain: str, as_of: date) -> list[str]:
     """Name a first or last row that covers only part of its month or quarter.
 
     date_trunc labels a row with the start of its period, so a range that starts or ends inside a
-    period gives a row that looks complete and is not."""
+    period gives a row that looks complete and is not. Nothing is measured from the as-of date on, so
+    a range that ends later is read as ending there."""
     if grain not in ("month", "quarter"):
         return []
+    end = min(tr.to, as_of)
+    if end <= tr.from_:
+        return []
     first = _bucket_start(tr.from_, grain)
-    last = _bucket_start(tr.to - timedelta(days=1), grain)
+    last = _bucket_start(end - timedelta(days=1), grain)
     notes: list[str] = []
     if first == last:
-        if tr.from_ != first or tr.to != _next_bucket(first, grain):
+        if tr.from_ != first or end != _next_bucket(first, grain):
             notes.append(
-                f"Partial {grain}: the row for {first} covers only {tr.from_} to {tr.to} (exclusive)."
+                f"Partial {grain}: the row for {first} covers only {tr.from_} to {end} (exclusive)."
             )
         return notes
     if tr.from_ != first:
@@ -286,9 +290,9 @@ def _partial_bucket_notes(tr: TimeRange, grain: str) -> list[str]:
             f"Partial {grain}: the first row ({first}) covers only {tr.from_} to "
             f"{_next_bucket(first, grain)} (exclusive)."
         )
-    if tr.to != _next_bucket(last, grain):
+    if end != _next_bucket(last, grain):
         notes.append(
-            f"Partial {grain}: the last row ({last}) covers only {last} to {tr.to} (exclusive)."
+            f"Partial {grain}: the last row ({last}) covers only {last} to {end} (exclusive)."
         )
     return notes
 
@@ -412,7 +416,7 @@ def compile_query(
             f"Local {model.timezone} {what} from {tr.from_} (inclusive) to {tr.to} "
             f"(exclusive)" + (f", one row per {grain}." if grain != "none" else ".")
         )
-        notes += _partial_bucket_notes(tr, grain)
+        notes += _partial_bucket_notes(tr, grain, as_of)
     else:
         notes.append(f"No time range given: all data up to the as-of date {as_of}.")
     if metric.time_mode == "params":

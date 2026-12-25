@@ -323,6 +323,15 @@ def time_hints(text: str, as_of: date) -> list[TimeHint]:
     ):
         if free(m):
             take_day(m, int(m.group(3)), _MONTH_NUMBER[m.group(1)], int(m.group(2)))
+    # "Jan-Mar 2026", "January to March 2026": one range, both ends included.
+    for m in re.finditer(
+        rf"\b({_MONTH_WORDS})\.?\s*(?:-|\u2013|to|through|until)\s*({_MONTH_WORDS})\.?\s+(20\d\d)\b",
+        low,
+    ):
+        first_month, last_month = _MONTH_NUMBER[m.group(1)], _MONTH_NUMBER[m.group(2)]
+        if free(m) and first_month <= last_month:
+            start = date(int(m.group(3)), first_month, 1)
+            take(m, start, _add_months(start, last_month - first_month + 1))
     # An abbreviated month needs its year: "Dec 2025" (the full names are handled further down).
     for m in re.finditer(rf"\b({'|'.join(_MONTH_ABBR)})\.?\s+(20\d\d)\b", low):
         if free(m):

@@ -541,7 +541,11 @@ def test_ac24_the_site_summary_files_are_current() -> None:
         assert target.read_text(encoding="utf-8").replace("\r\n", "\n") == expected, target.name
 
 
-def test_the_published_spend_ledger_has_no_build_process_wording() -> None:
-    text = (RESULTS / "spend.json").read_text(encoding="utf-8").lower()
-    for word in ("lead", "worker", "wave", "main session"):
-        assert word not in text, word
+def test_every_spend_entry_says_what_it_paid_for() -> None:
+    ledger = json.loads((RESULTS / "spend.json").read_text(encoding="utf-8"))
+    entries = ledger if isinstance(ledger, list) else ledger["entries"]
+    known = re.compile(
+        r"(eval (governed|baseline) [A-Z0-9-]+|record r\d run \d|ask claude-code|drivers smoke|schema probe, .+)"
+    )
+    for entry in entries:
+        assert known.fullmatch(entry["purpose"]), entry["purpose"]
