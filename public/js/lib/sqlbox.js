@@ -48,10 +48,10 @@ let boxCounter = 0;
 
 /**
  * A labelled SQL text area with line numbers.
- * @param {{value?: string, onChange?: (value: string) => void, readOnly?: boolean, label?: string, id?: string, rows?: number, delay?: number}} [opts]
+ * @param {{value?: string, onChange?: (value: string) => void, readOnly?: boolean, label?: string, hideLabel?: boolean, id?: string, rows?: number, delay?: number}} [opts]
  * @returns {HTMLElement} wrapper element with getValue/setValue/flush/focus
  */
-export function sqlBox({ value = '', onChange = () => {}, readOnly = false, label = 'SQL (DuckDB)', id, rows = 8, delay = 300 } = {}) {
+export function sqlBox({ value = '', onChange = () => {}, readOnly = false, label = 'SQL (DuckDB)', hideLabel = false, id, rows = 8, delay = 300 } = {}) {
   const inputId = id ?? `sqlbox-${++boxCounter}`;
   const gutter = h('div', { class: 'sqlbox__gutter mono', 'aria-hidden': 'true' });
   const input = h('textarea', {
@@ -80,7 +80,7 @@ export function sqlBox({ value = '', onChange = () => {}, readOnly = false, labe
   input.addEventListener('scroll', () => {
     gutter.scrollTop = input.scrollTop;
   });
-  const el = h('div', { class: ['sqlbox', readOnly ? 'sqlbox--readonly' : null] }, h('label', { class: 'label', for: inputId }, label), h('div', { class: 'sqlbox__editor' }, gutter, input));
+  const el = h('div', { class: ['sqlbox', readOnly ? 'sqlbox--readonly' : null] }, h('label', { class: hideLabel ? 'sr-only' : 'label', for: inputId }, label), h('div', { class: 'sqlbox__editor' }, gutter, input));
   paintGutter();
   el.getValue = () => input.value;
   el.setValue = (text) => {

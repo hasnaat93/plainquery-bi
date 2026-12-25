@@ -258,3 +258,10 @@ span.chip { cursor: default; display: inline-flex; align-items: center; }
   .door-frame, .door-leaf { stroke: CanvasText; }
   .door-tag { border-color: CanvasText; }
 }
+
+/* Phone: tighter cells so a three-column result shows its values without sideways scrolling */
+@media (max-width: 30rem) {
+  .data-table th, .data-table td { padding: 0.4rem 0.5rem; }
+  .data-table .gutter { width: 1.75rem; padding-right: 0.25rem; letter-spacing: 0.02em; }
+  .panel { padding: var(--space-2); }
+}

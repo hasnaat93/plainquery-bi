@@ -406,7 +406,7 @@ async function mountBuilder(host, catalog, ctx) {
 
   // ---- result column
   const verdict = verdictPending();
-  const sqlView = sqlBox({ value: '', readOnly: true, label: 'Compiled SQL (DuckDB)', id: 'q-compiled', rows: 6 });
+  const sqlView = sqlBox({ value: '', readOnly: true, label: 'Compiled SQL (DuckDB)', hideLabel: true, id: 'q-compiled', rows: 6 });
   const copyBtn = copyButton(() => sqlView.getValue());
   const compileNotes = h('ul', { class: 'note q-notes' });
   const compileError = h('div', { class: 'q-compile-error' });

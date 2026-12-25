@@ -517,7 +517,16 @@ export async function render(root, ctx) {
   const right = h('div', { class: 'home-panel__body' });
   root.append(
     h('h1', { class: 'page-title' }, 'Questions answered with numbers you can check'),
-    h('p', { class: 'home-intro' }, 'Governed metrics, a SQL guard and recorded model runs, over synthetic parcel-locker data.'),
+    h(
+      'p',
+      { class: 'home-intro' },
+      'For managers and analysts who need one definition per number: a business question answered from a governed metric, with its SQL, a chart and numbers checked against the result, plus a SQL guard you can try yourself.',
+    ),
+    h(
+      'p',
+      { class: 'home-jump' },
+      h('button', { type: 'button', class: 'btn btn--quiet btn--small', onClick: () => document.getElementById('guard-sql')?.focus() }, 'Go to the SQL guard'),
+    ),
     h(
       'div',
       { class: 'grid-2 home-grid' },

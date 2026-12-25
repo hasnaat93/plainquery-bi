@@ -49,3 +49,7 @@
 .screen[data-screen="evals"] .ev-reading__h { margin-top: var(--space-2); }
 .screen[data-screen="evals"] .ev-raw { margin-top: var(--space-3); }
 
+.screen[data-screen="evals"] .ev-score { border-left: 3px solid var(--ink); padding-left: var(--space-2); }
+.screen[data-screen="evals"] .ev-score__line { font-size: var(--text-l); font-weight: 700; line-height: 1.3; margin-bottom: var(--space-1); }
+.screen[data-screen="evals"] .data-table thead th { white-space: normal; }
+.screen[data-screen="evals"] .data-table caption { white-space: normal; }

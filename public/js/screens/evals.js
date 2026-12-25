@@ -16,6 +16,7 @@ import { emptyState, errorState, loadingRows } from '../lib/states.js';
 
 export const title = 'Evals';
 
+export const LEDE = 'Two separate parts: deterministic checks that run in CI with no model, and a model-in-the-loop eval run locally. Replays of recorded runs are not scores.';
 export const SCOPE_SENTENCE = 'Model-in-the-loop, run locally with the claude-code driver. Replays are not scores.';
 
 const ARM_ORDER = ['governed', 'baseline', 'baseline_defs'];
@@ -107,6 +108,25 @@ function deterministicSection(det) {
 // ---------------------------------------------------------------------------------------------
 // Model part
 // ---------------------------------------------------------------------------------------------
+
+function scoreSummary(armList, goldTotal) {
+  const ran = armList.filter(({ data }) => data);
+  const scores = ran.map(({ arm, data }) => `arm ${ARM_SHORT[arm]} passed ${passedCount(data)} of ${data.cases.length}`).join(', ');
+  const cases = Math.max(...ran.map(({ data }) => data.cases.length));
+  const sample = Number.isFinite(goldTotal) && goldTotal > cases ? `${cases} of the ${goldTotal} gold cases` : `${cases} gold cases`;
+  const notRun = armList.filter(({ data }) => !data).map(({ arm }) => ARM_SHORT[arm]);
+  const cut = notRun.length ? ` Arm ${notRun.join(' and ')} was not run, so what the model knowing the definitions adds cannot be told apart from what the layer enforcing them adds.` : '';
+  return h(
+    'div',
+    { class: 'ev-score', dataset: { score: 'summary' } },
+    h('p', { class: 'ev-score__line' }, `${scores[0].toUpperCase()}${scores.slice(1)}.`),
+    h(
+      'p',
+      { class: 'ev-text' },
+      `Small sample: ${sample}, one model, one run per case and arm. Scoring is strict: a case passes only when the result behind the answer equals the gold result, with the same columns by position and the same rows. An answer that holds the right numbers in extra columns fails. A different result on another run is possible, and a difference of a few cases is not evidence by itself.${cut}`,
+    ),
+  );
+}
 
 function armsTable(armList) {
   const rows = armList.map(({ arm, data }) =>
@@ -260,7 +280,7 @@ function modelSection(summary) {
     return el;
   }
   el.append(
-    h('p', { class: 'ev-text' }, 'Each gold case is asked once per arm, so a small difference in counts may change on another run.'),
+    scoreSummary(armList, summary.deterministic?.gold_total),
     armsTable(armList),
     categoryTable(armList),
     failureTypeTable(armList),
@@ -332,7 +352,8 @@ function readingSection(summary) {
     'section',
     { class: 'panel ev-section ev-reading', 'aria-labelledby': 'ev-reading-title', dataset: { part: 'reading' } },
     h('h2', { class: 'section-title', id: 'ev-reading-title' }, 'Reading of the numbers'),
-    h('div', { class: 'ev-reading__body' }, readingBlocks(summary.reading)),
+    h('p', { class: 'ev-text' }, 'The written description that ships with the results: how the cases were chosen, what was cut and why, how a case is scored, the failed cases and the limits.'),
+    h('details', { class: 'ev-details' }, h('summary', {}, 'Open the full written reading'), h('div', { class: 'ev-reading__body' }, readingBlocks(summary.reading))),
   );
 }
 
@@ -350,7 +371,7 @@ function content(summary) {
 
 export async function render(root, ctx) {
   await loadCss('/css/evals.css');
-  root.append(h('h1', { class: 'page-title' }, 'Evals'), h('p', { class: 'ev-lede', dataset: { scope: 'sentence' } }, SCOPE_SENTENCE));
+  root.append(h('h1', { class: 'page-title' }, 'Evals'), h('p', { class: 'ev-lede', dataset: { scope: 'sentence' } }, LEDE));
   const body = h('div', { class: 'ev-root' });
   root.append(body);
 

@@ -1,6 +1,8 @@
 /* Home screen. Chips, the result block and the builder styles are in query.css (home.js loads both). */
 
 .home-intro { color: var(--steel); max-width: 60rem; margin: calc(var(--space-2) * -1) 0 var(--space-3); }
+.home-jump { margin: calc(var(--space-2) * -1) 0 var(--space-3); }
+@media (min-width: 56.25rem) { .home-jump { display: none; } }
 .home-grid { align-items: start; }
 .home-panel { display: grid; gap: var(--space-3); align-content: start; }
 .home-h2 { font-size: var(--text-l); line-height: 1.25; font-weight: 700; }
