@@ -427,8 +427,8 @@ def test_ac18_server_exits_cleanly_when_stdin_closes_and_writes_nothing_to_stdou
         stderr=subprocess.PIPE,
     )
     try:
-        assert proc.stdin is not None
-        proc.stdin.close()
+        # With no input, communicate() closes stdin at once and then waits. Closing it here first
+        # makes communicate() raise on Linux.
         out, err = proc.communicate(timeout=60)
     except subprocess.TimeoutExpired:  # pragma: no cover - only on failure
         proc.kill()
