@@ -1,17 +1,67 @@
 name: ci
+
 on:
   push:
     branches: [main]
   pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+
       - uses: astral-sh/setup-uv@v5
-      - run: uv python install 3.12
-      - run: uv sync --frozen
-      - run: uv run --no-sync ruff check .
-      - run: uv run --no-sync ruff format --check .
-      - run: uv run --no-sync mypy
-      - run: uv run --no-sync pytest
+        with:
+          version: "0.13.5"
+          enable-cache: true
+
+      - name: Python 3.12 and locked dependencies
+        run: |
+          uv python install 3.12
+          uv sync --frozen
+
+      - name: Lint
+        run: uv run --no-sync ruff check .
+
+      - name: Format
+        run: uv run --no-sync ruff format --check .
+
+      - name: Types
+        run: uv run --no-sync mypy
+
+      - name: Metric definitions
+        run: uv run --no-sync plainquery lint
+
+      # Checks the committed database against data/MANIFEST.json, then regenerates the data
+      # in a temporary folder and compares digests and ground truth.
+      - name: Data digests against the manifest
+        run: uv run --no-sync plainquery data check
+
+      # The committed manifest was made on Windows. This rebuilds the dataset on Linux with the
+      # hash seed unset and fails when any digest or ground-truth count differs.
+      - name: Rebuild the dataset and compare the metadata files
+        run: |
+          env -u PYTHONHASHSEED uv run --no-sync plainquery data build --out "$RUNNER_TEMP/rebuild"
+          diff -u data/MANIFEST.json "$RUNNER_TEMP/rebuild/MANIFEST.json"
+          diff -u data/GROUND_TRUTH.json "$RUNNER_TEMP/rebuild/GROUND_TRUTH.json"
+
+      # No model: guard corpus, compiler against gold, ground truth, traps, digests.
+      # The results file is committed, so a stale copy fails the diff.
+      - name: Deterministic eval
+        run: |
+          uv run --no-sync python -m evals.run_deterministic
+          git diff --exit-code -- evals/results/deterministic.json
+
+      # Everything except tests that need a real model. Heavy data tests build into temp folders.
+      # The browser smoke test is not part of CI.
+      - name: Tests
+        run: env -u PYTHONHASHSEED uv run --no-sync pytest -m "not model"

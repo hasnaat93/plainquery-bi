@@ -54,10 +54,11 @@ def test_the_deterministic_eval_is_green_on_the_hosted_database(
     execute_guarded("SELECT 1 AS one", EVAL)  # the engine holds the file open, as in a full session
     results = rd.run()
     assert rd.failure_count(results) == 0, rd.summary(results)
-    assert results.gold_total == 27
-    assert results.compiler_vs_gold_checked == 17
+    gold = rd.load_gold().cases
+    assert results.gold_total == len(gold)
+    assert results.compiler_vs_gold_checked == sum(c.metric_query is not None for c in gold)
     assert results.ground_truth_checked >= 8
-    assert results.trap_cases_checked == 8
+    assert results.trap_cases_checked == sum(c.category == "trap" for c in gold)
     assert results.corpus_total == results.corpus_hostile + results.corpus_benign >= 100
     assert results.corpus_hostile >= 60 and results.corpus_benign >= 40
     assert results.digest_failures == []
@@ -72,9 +73,8 @@ def test_the_command_line_writes_the_results_and_exits_zero(
 ) -> None:
     out = tmp_path / "deterministic.json"
     assert rd.main(["--out", str(out)]) == 0
-    assert (
-        DeterministicResults.model_validate_json(out.read_text(encoding="utf-8")).gold_total == 27
-    )
+    written = DeterministicResults.model_validate_json(out.read_text(encoding="utf-8"))
+    assert written.gold_total == len(rd.load_gold().cases)
 
 
 def test_a_single_case_runs_alone_and_writes_nothing(
@@ -85,7 +85,7 @@ def test_a_single_case_runs_alone_and_writes_nothing(
     assert not out.exists()
     assert "0 failure(s)" in capsys.readouterr().out
     partial = rd.run(only="G-T1-TEST-SITES")
-    assert partial.gold_total == 27
+    assert partial.gold_total == len(rd.load_gold().cases)
     assert partial.compiler_vs_gold_checked == 1 and partial.trap_cases_checked == 1
     assert partial.corpus_total == 0  # the corpus and digest checks are skipped with -k
 

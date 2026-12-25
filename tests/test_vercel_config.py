@@ -1,4 +1,4 @@
-"""The hosted function must work with only the files vercel.json ships (plan 3.8, AC19).
+"""The hosted function must work with only the files vercel.json ships (AC19).
 
 `excludeFiles` removes files from the function bundle. If the hosted app read one of them, the
 deployed site would fail while every local test passed. This test copies the repo without the
@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -73,6 +74,63 @@ def test_vercel_json_never_excludes_what_the_hosted_app_reads() -> None:
     assert cfg["functions"]["app/main.py"]["maxDuration"] == 15
     ignore = (config.ROOT / ".gitignore").read_text(encoding="utf-8")
     assert "larkbox.duckdb\n" not in ignore.replace("*.duckdb.", "")
+
+
+def test_the_excluded_folders_are_exactly_the_ones_the_hosted_app_never_reads() -> None:
+    patterns = excluded_patterns()
+    for folder in ("tests", "evals", "docs"):
+        assert f"{folder}/**" in patterns
+    raw = (config.ROOT / "vercel.json").read_text(encoding="utf-8")
+    cfg = json.loads(raw)
+    exclude = cfg["functions"]["app/main.py"]["excludeFiles"]
+    for kept in ("data", "semantic", "recordings", "plainquery", "app"):
+        assert kept not in exclude, f"{kept} must never be named in excludeFiles"
+    assert "includeFiles" not in cfg["functions"]["app/main.py"]
+    assert (config.ROOT / "app" / "main.py").is_file()
+
+
+def test_the_database_is_committed_and_not_ignored() -> None:
+    done = subprocess.run(
+        ["git", "check-ignore", "data/larkbox.duckdb"],
+        cwd=config.ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.returncode == 1, f"data/larkbox.duckdb is ignored: {done.stdout}"
+    tracked = subprocess.run(
+        ["git", "ls-files", "--error-unmatch", "data/larkbox.duckdb"],
+        cwd=config.ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert tracked.returncode == 0, "data/larkbox.duckdb must be committed: Vercel builds from git"
+
+
+def test_no_dockerfile_ships() -> None:
+    listing = subprocess.run(
+        ["git", "ls-files", "--cached", "--others", "--exclude-standard"],
+        cwd=config.ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.splitlines()
+    names = {"dockerfile", "docker-compose.yml", "docker-compose.yaml", ".dockerignore"}
+    found = [p for p in listing if Path(p).name.lower() in names]
+    assert found == [], "Docker is not installed here, so nothing Docker-related can be tested"
+
+
+def test_the_example_env_file_holds_no_key() -> None:
+    text = (config.ROOT / ".env.example").read_text(encoding="utf-8")
+    values = {}
+    for line in text.splitlines():
+        if line.strip() and not line.lstrip().startswith("#") and "=" in line:
+            name, _, value = line.partition("=")
+            values[name.strip()] = value.strip()
+    assert values["ANTHROPIC_API_KEY"] == ""
+    assert not re.search(r"sk-[A-Za-z0-9_-]{8,}", text)
+    assert not re.search(r"(?i)(secret|token|password)\s*=\s*\S", text)
 
 
 @pytest.mark.heavy
