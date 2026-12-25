@@ -71,7 +71,9 @@ def test_exactly_200_groups_is_not_truncated(tb: DefaultToolBox) -> None:
     assert not any("limit of 200 rows" in n for n in out.output["notes"])
 
 
-def test_a_short_result_runs_one_query_only(tb: DefaultToolBox, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_short_result_runs_one_query_only(
+    tb: DefaultToolBox, monkeypatch: pytest.MonkeyPatch
+) -> None:
     calls: list[str] = []
     real = impl.execute_guarded
 

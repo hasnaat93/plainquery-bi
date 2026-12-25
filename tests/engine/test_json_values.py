@@ -6,8 +6,6 @@ import decimal
 import math
 from pathlib import Path
 
-import pytest
-
 from plainquery import config
 from plainquery.config import LIVE
 from plainquery.engine import execute_guarded, to_json_value
