@@ -1,0 +1,23 @@
+{
+  "r1": {
+    "question": "Which site type had the lowest pickup rate in Q3 2026, and how does that compare with Q2?",
+    "runs_made": 1,
+    "runs_discarded": 0,
+    "recorded": true,
+    "notes": []
+  },
+  "r2": {
+    "question": "How many lockers were active last month?",
+    "runs_made": 1,
+    "runs_discarded": 0,
+    "recorded": true,
+    "notes": []
+  },
+  "r3": {
+    "question": "What was the revenue per locker last quarter?",
+    "runs_made": 1,
+    "runs_discarded": 0,
+    "recorded": true,
+    "notes": []
+  }
+}

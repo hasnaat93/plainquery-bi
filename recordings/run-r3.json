@@ -1,0 +1,130 @@
+{
+  "header": {
+    "schema_version": 1,
+    "run_id": "r3",
+    "question": "What was the revenue per locker last quarter?",
+    "arm": "governed",
+    "driver": "claude-code",
+    "model": "claude-opus-5-6",
+    "date": "2026-12-24",
+    "prompt_hash": "7b9e703c7bddc69e",
+    "steps": 2,
+    "tokens": {
+      "input_tokens": 4,
+      "output_tokens": 439,
+      "cache_read_tokens": 9864,
+      "cache_write_tokens": 5193,
+      "cost_usd": 0.0529008
+    },
+    "runs_made": 1,
+    "runs_discarded": 0,
+    "clarification_of": null,
+    "chosen_metric_ids": []
+  },
+  "resolver": {
+    "as_of": "2026-12-01",
+    "terms": [],
+    "time_hints": [
+      {
+        "phrase": "last quarter",
+        "from": "2026-07-01",
+        "to": "2026-10-01"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "index": 0,
+      "note": "Checking whether any governed metric or column covers revenue.",
+      "calls": [
+        {
+          "id": "c1_1",
+          "name": "list_metrics",
+          "input": {},
+          "input_error": null,
+          "ok": true,
+          "result_id": null,
+          "result_digest": "03f0f755c4fb4defcb73499550da2c2149919c890a87923cfcc34420c00ce29f",
+          "result_summary": "8 metrics",
+          "guard_codes": [],
+          "live": null
+        },
+        {
+          "id": "c1_2",
+          "name": "describe_schema",
+          "input": {},
+          "input_error": null,
+          "ok": true,
+          "result_id": null,
+          "result_digest": "2c4d4e8c0d0037ed18e3cac459282c8497be31b0e16cff8d4b8b3934fd04e7a0",
+          "result_summary": "7 tables",
+          "guard_codes": [],
+          "live": null
+        },
+        {
+          "id": "c1_3",
+          "name": "resolve_terms",
+          "input": {
+            "terms": [
+              "revenue",
+              "revenue per locker"
+            ]
+          },
+          "input_error": null,
+          "ok": true,
+          "result_id": null,
+          "result_digest": "74d8958cfbdb898e1caaf17df311142205f6f49b084a3edc3bbaebd6ca9fa1a4",
+          "result_summary": "2 terms looked up",
+          "guard_codes": [],
+          "live": null
+        }
+      ],
+      "final": null,
+      "final_status": null,
+      "final_issues": [],
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 201,
+        "cache_read_tokens": 4932,
+        "cache_write_tokens": 1024,
+        "cost_usd": 0.0133448
+      },
+      "latency_ms": 4635.2,
+      "driver_stop": "end"
+    },
+    {
+      "index": 1,
+      "note": "No metric or column holds revenue, so the question cannot be answered.",
+      "calls": [],
+      "final": {
+        "kind": "decline",
+        "text": "The data holds no revenue, price or fee information, so revenue per locker cannot be calculated. It does cover parcel volumes, pickup and return rates, dwell time, locker utilisation and lockers in service.",
+        "claims": [],
+        "chart": null,
+        "options": [],
+        "reason": "No governed metric or column contains revenue, prices or fees."
+      },
+      "final_status": "accepted",
+      "final_issues": [],
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 238,
+        "cache_read_tokens": 4932,
+        "cache_write_tokens": 4169,
+        "cost_usd": 0.039556
+      },
+      "latency_ms": 4637.4,
+      "driver_stop": "end"
+    }
+  ],
+  "outcome": {
+    "kind": "decline",
+    "stop_reason": "final_decline",
+    "text": "The data holds no revenue, price or fee information, so revenue per locker cannot be calculated. It does cover parcel volumes, pickup and return rates, dwell time, locker utilisation and lockers in service.",
+    "claims": [],
+    "chart": null,
+    "options": [],
+    "reason": "No governed metric or column contains revenue, prices or fees.",
+    "result_ids": []
+  }
+}

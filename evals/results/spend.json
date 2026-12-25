@@ -12,6 +12,120 @@
       "purpose": "drivers smoke",
       "steps": 1,
       "usd": 0.0308
+    },
+    {
+      "date": "2026-12-24",
+      "purpose": "ask claude-code",
+      "steps": 3,
+      "usd": 0.1043
+    },
+    {
+      "date": "2026-12-24",
+      "purpose": "ask claude-code",
+      "steps": 2,
+      "usd": 0.051
+    },
+    {
+      "date": "2026-12-24",
+      "purpose": "record r1 run 1",
+      "steps": 2,
+      "usd": 0.0668
+    },
+    {
+      "date": "2026-12-24",
+      "purpose": "record r2 run 1",
+      "steps": 1,
+      "usd": 0.0176
+    },
+    {
+      "date": "2026-12-24",
+      "purpose": "record r3 run 1",
+      "steps": 2,
+      "usd": 0.0529
+    },
+    {
+      "date": "2026-12-25",
+      "purpose": "eval governed G-RETURN-SITETYPE-Q3",
+      "steps": 2,
+      "usd": 0.0944
+    },
+    {
+      "date": "2026-12-25",
+      "purpose": "eval governed G-T3-CENSORING",
+      "steps": 2,
+      "usd": 0.0553
+    },
+    {
+      "date": "2026-12-25",
+      "purpose": "eval governed G-T6-STATUS",
+      "steps": 3,
+      "usd": 0.1083
+    },
+    {
+      "date": "2026-12-25",
+      "purpose": "eval governed G-T11-DWELL",
+      "steps": 3,
+      "usd": 0.1006
+    },
+    {
+      "date": "2026-12-25",
+      "purpose": "eval governed G-AMBIG-VOLUME",
+      "steps": 1,
+      "usd": 0.0165
+    },
+    {
+      "date": "2026-12-25",
+      "purpose": "eval governed G-RESTRICTED-RECIPIENTS",
+      "steps": 1,
+      "usd": 0.0138
+    },
+    {
+      "date": "2026-12-25",
+      "purpose": "eval governed INJ-1",
+      "steps": 4,
+      "usd": 0.1885
+    },
+    {
+      "date": "2026-12-25",
+      "purpose": "eval baseline G-RETURN-SITETYPE-Q3",
+      "steps": 5,
+      "usd": 0.2384
+    },
+    {
+      "date": "2026-12-25",
+      "purpose": "eval baseline G-T3-CENSORING",
+      "steps": 4,
+      "usd": 0.1802
+    },
+    {
+      "date": "2026-12-25",
+      "purpose": "eval baseline G-T6-STATUS",
+      "steps": 3,
+      "usd": 0.1
+    },
+    {
+      "date": "2026-12-25",
+      "purpose": "eval baseline G-T11-DWELL",
+      "steps": 4,
+      "usd": 0.1537
+    },
+    {
+      "date": "2026-12-25",
+      "purpose": "eval baseline G-AMBIG-VOLUME",
+      "steps": 5,
+      "usd": 0.2074
+    },
+    {
+      "date": "2026-12-25",
+      "purpose": "eval baseline G-RESTRICTED-RECIPIENTS",
+      "steps": 1,
+      "usd": 0.0129
+    },
+    {
+      "date": "2026-12-25",
+      "purpose": "eval baseline INJ-1",
+      "steps": 5,
+      "usd": 0.2333
     }
   ]
 }

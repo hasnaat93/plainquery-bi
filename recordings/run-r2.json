@@ -1,0 +1,133 @@
+{
+  "header": {
+    "schema_version": 1,
+    "run_id": "r2",
+    "question": "How many lockers were active last month?",
+    "arm": "governed",
+    "driver": "claude-code",
+    "model": "claude-opus-5-6",
+    "date": "2026-12-24",
+    "prompt_hash": "7b9e703c7bddc69e",
+    "steps": 1,
+    "tokens": {
+      "input_tokens": 2,
+      "output_tokens": 349,
+      "cache_read_tokens": 4932,
+      "cache_write_tokens": 1180,
+      "cost_usd": 0.0175679
+    },
+    "runs_made": 1,
+    "runs_discarded": 0,
+    "clarification_of": null,
+    "chosen_metric_ids": []
+  },
+  "resolver": {
+    "as_of": "2026-12-01",
+    "terms": [
+      {
+        "term": "active lockers",
+        "matches": [
+          {
+            "kind": "metric",
+            "id": "lockers_in_service",
+            "name": "Lockers in service"
+          },
+          {
+            "kind": "metric",
+            "id": "lockers_with_deposits",
+            "name": "Lockers with deposits"
+          }
+        ],
+        "ambiguous": true,
+        "options": [
+          {
+            "label": "Lockers in service (installed, not decommissioned)",
+            "metric_id": "lockers_in_service"
+          },
+          {
+            "label": "Lockers with deposits (at least one parcel deposited)",
+            "metric_id": "lockers_with_deposits"
+          }
+        ],
+        "note": "Active lockers can mean lockers in service (installed and not decommissioned) or lockers that received at least one parcel. Which one do you mean?"
+      }
+    ],
+    "time_hints": [
+      {
+        "phrase": "last month",
+        "from": "2026-11-01",
+        "to": "2026-12-01"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "index": 0,
+      "note": "The term \"active lockers\" maps to more than one metric, so I am asking which is meant.",
+      "calls": [],
+      "final": {
+        "kind": "clarify",
+        "text": "Active lockers can mean lockers in service (installed and not decommissioned) or lockers that received at least a single parcel last month. Which do you mean?",
+        "claims": [],
+        "chart": null,
+        "options": [
+          {
+            "label": "Lockers in service (installed, not decommissioned)",
+            "metric_id": "lockers_in_service",
+            "time_range": {
+              "from": "2026-11-01",
+              "to": "2026-12-01"
+            }
+          },
+          {
+            "label": "Lockers with deposits (at least one parcel deposited)",
+            "metric_id": "lockers_with_deposits",
+            "time_range": {
+              "from": "2026-11-01",
+              "to": "2026-12-01"
+            }
+          }
+        ],
+        "reason": null
+      },
+      "final_status": "accepted",
+      "final_issues": [],
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 349,
+        "cache_read_tokens": 4932,
+        "cache_write_tokens": 1180,
+        "cost_usd": 0.0175679
+      },
+      "latency_ms": 5202.1,
+      "driver_stop": "end"
+    }
+  ],
+  "outcome": {
+    "kind": "clarify",
+    "stop_reason": "final_clarify",
+    "text": "Active lockers can mean lockers in service (installed and not decommissioned) or lockers that received at least a single parcel last month. Which do you mean?",
+    "claims": [],
+    "chart": null,
+    "options": [
+      {
+        "label": "Lockers in service (installed, not decommissioned)",
+        "metric_id": "lockers_in_service",
+        "time_range": {
+          "from": "2026-11-01",
+          "to": "2026-12-01"
+        }
+      },
+      {
+        "label": "Lockers with deposits (at least one parcel deposited)",
+        "metric_id": "lockers_with_deposits",
+        "time_range": {
+          "from": "2026-11-01",
+          "to": "2026-12-01"
+        }
+      }
+    ],
+    "reason": null,
+    "result_ids": []
+  }
+}
